@@ -36,6 +36,14 @@ class restorer {
     /** @var string[] Columns of course_modules with completion rules. The expected date is not a rule. */
     private const COMPLETION = ['cm.completion', 'cm.completiongradeitemnumber', 'cm.completionview', 'cm.completionpassgrade'];
 
+    /** @var string[] Settings with a right of their own. The form leaves some of them out instead of locking them. */
+    private const RIGHTS = [
+        'cm.visible' => 'moodle/course:activityvisibility',
+        'cm.visibleoncoursepage' => 'moodle/course:activityvisibility',
+        'cm.lang' => 'moodle/course:setforcedlanguage',
+        'cm.downloadcontent' => 'moodle/course:configuredownloadcontent',
+    ];
+
     /** @var string[] Kinds of student data that the message after a restore names. */
     private const REPORTED = ['submissions', 'attempts', 'posts', 'answers', 'grades', 'completion'];
 
@@ -120,7 +128,8 @@ class restorer {
             $kept,
             (bool)array_intersect($changes, self::completion_keys($adapter)),
             array_intersect_key($adapter->effects($now, $target), array_flip($changes)),
-            $this->problems($adapter, $target, $changes)
+            $this->problems($adapter, $target, $changes),
+            (int)$this->snapshot->id
         );
     }
 
@@ -150,7 +159,9 @@ class restorer {
      */
     private function guards(base $adapter, array $now, array $different): array {
         global $DB;
-        $guards = $adapter->guards($now, $this->then);
+        $context = \context_module::instance($this->cm->id);
+        $refused = array_filter(self::RIGHTS, fn(string $capability): bool => !has_capability($capability, $context));
+        $guards = array_fill_keys(array_keys($refused), 'locked') + $adapter->guards($now, $this->then);
         $completionkeys = self::completion_keys($adapter);
         // Unlocking completion makes Moodle delete all completion data and views of the activity.
         $where = ['coursemoduleid' => $this->cm->id];
@@ -185,6 +196,9 @@ class restorer {
                 default => null,
             };
             if ($table && $value && !$DB->record_exists($table, ['id' => $value, 'courseid' => $this->course->id])) {
+                $missing[$key] = 'missing';
+            }
+            if ($key === 'cm.availability' && !references::exist($this->then[$key] ?? null, (int)$this->course->id)) {
                 $missing[$key] = 'missing';
             }
         }

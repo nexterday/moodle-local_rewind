@@ -21,6 +21,7 @@ use local_rewind\local\checkpoints;
 use local_rewind\local\course_restorer;
 use local_rewind\local\course_state;
 use local_rewind\local\course_timeline;
+use local_rewind\local\restorer;
 use local_rewind\local\store;
 use stdClass;
 
@@ -246,7 +247,7 @@ final class course_test extends \advanced_testcase {
         $this->assertNotEquals($before, $now);
         $restorer = new course_restorer($version);
         $sink = $this->redirectEvents();
-        $this->assertTrue($restorer->restore(course_state::hash($now)));
+        $this->assertTrue($restorer->restore($restorer->hash($now)));
         $this->assertCount(1, array_filter($sink->get_events(), fn($event) => $event instanceof event\course_restored));
         $sink->close();
         $after = course_state::read((int)$this->course->id);
@@ -255,7 +256,7 @@ final class course_test extends \advanced_testcase {
         $this->assertEquals($before, $after);
         $this->assertSame([[$a, $b], [$c]], [$after[1]['sequence'], $after[2]['sequence']]);
         $this->assertEquals($after[2]['id'], $DB->get_field('course_modules', 'section', ['id' => $c]));
-        $this->assertFalse($restorer->restore(course_state::hash($after)), 'There is nothing left to do.');
+        $this->assertFalse($restorer->restore($restorer->hash($after)), 'There is nothing left to do.');
     }
 
     public function test_sections_need_the_right_to_move(): void {
@@ -286,5 +287,100 @@ final class course_test extends \advanced_testcase {
         assign_capability('local/rewind:view', CAP_PROHIBIT, $role, \context_module::instance($b), true);
         $this->setUser($this->teacher);
         $this->assertSame(['A1'], array_column((new course_timeline((int)$this->course->id, $since))->page(0), 'name'));
+        // Nor do the people who only changed that one.
+        $DB->delete_records('local_rewind_course', ['courseid' => $this->course->id]);
+        $this->assertSame([(int)$this->teacher->id], array_keys(course_timeline::people((int)$this->course->id)));
+    }
+
+    public function test_hidden_activities_stay_hidden(): void {
+        global $DB;
+        $page = $this->page('Secret');
+        $checkpoint = checkpoints::get(checkpoints::create((int)$this->course->id, 0, 'Start'), (int)$this->course->id);
+        $this->rename($page, 'Changed', $this->colleague);
+        set_coursemodule_visible($page, 0);
+        $batch = batch::from_checkpoint($checkpoint);
+        $chosen = $this->chosen($batch->preview());
+        $this->assertSame([$page], array_keys($chosen));
+        $role = $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        $context = \context_course::instance($this->course->id);
+        assign_capability('moodle/course:viewhiddenactivities', CAP_PROHIBIT, $role, $context, true);
+        \course_modinfo::clear_instance_cache();
+        $this->assertSame([], $batch->preview()['activities']);
+        $this->assertSame([], $batch->run($chosen, '', true));
+        $this->assertSame('Changed', $this->activity_name($page));
+        $this->assertSame([], checkpoints::visible_activities((int)$this->course->id));
+    }
+
+    public function test_only_what_was_shown_comes_back(): void {
+        $page = $this->page('A');
+        $since = $this->clock->time() + 1;
+        $this->rename($page, 'B', $this->teacher);
+        $this->rename($page, 'C', $this->teacher);
+        $batch = batch::from_period((int)$this->course->id, $since, 0);
+        $chosen = $this->chosen($batch->preview());
+        // Before the button is pressed, the first version disappears, for example at night. Then another one would come back.
+        $history = array_values(store::history($page));
+        store::erase((int)$history[2]->id);
+        $results = batch::from_period((int)$this->course->id, $since, 0)->run($chosen, '', true);
+        $this->assertNotContains('', array_column($results, 'error'));
+        $this->assertSame('C', $this->activity_name($page));
+        // The same present state with another version is another plan.
+        $this->assertNotSame((new restorer($history[1]))->plan()->hash(), (new restorer($history[0]))->plan()->hash());
+    }
+
+    public function test_an_activity_that_may_not_be_moved_stays(): void {
+        global $DB;
+        [$a, $b] = [$this->page('A'), $this->page('B')];
+        $version = course_state::try_capture((int)$this->course->id, 'edit', 1);
+        $section = get_fast_modinfo($this->course)->get_section_info(2);
+        moveto_module(get_fast_modinfo($this->course)->get_cm($a), $section);
+        $this->resetDebugging();
+        rebuild_course_cache((int)$this->course->id, true);
+        $now = course_state::read((int)$this->course->id);
+        $restorer = new course_restorer($version);
+        $this->assertNotSame($now, $restorer->target($now));
+        $role = $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        assign_capability('moodle/course:manageactivities', CAP_PROHIBIT, $role, \context_module::instance($a), true);
+        $this->assertSame($now, $restorer->target($now));
+        $this->assertFalse($restorer->restore($restorer->hash($now)));
+    }
+
+    public function test_restrictions_of_sections_with_missing_groups_stay_away(): void {
+        global $DB;
+        $group = $this->getDataGenerator()->create_group(['courseid' => $this->course->id]);
+        $section = get_fast_modinfo($this->course)->get_section_info(2);
+        $rule = json_encode(\core_availability\tree::get_root_json([\availability_group\condition::get_json((int)$group->id)]));
+        $DB->set_field('course_sections', 'availability', $rule, ['id' => $section->id]);
+        $version = course_state::try_capture((int)$this->course->id, 'edit', 1);
+        $DB->set_field('course_sections', 'availability', null, ['id' => $section->id]);
+        $now = course_state::read((int)$this->course->id);
+        $restorer = new course_restorer($version);
+        $this->assertSame($rule, $restorer->target($now)[2]['availability']);
+        groups_delete_group($group->id);
+        $this->assertSame($now, $restorer->target($now));
+    }
+
+    public function test_files_of_sections_name_nobody(): void {
+        $section = get_fast_modinfo($this->course)->get_section_info(1);
+        $record = [
+            'contextid' => \context_course::instance($this->course->id)->id, 'component' => 'course', 'filearea' => 'section',
+            'itemid' => $section->id, 'filepath' => '/', 'filename' => 'a.png', 'userid' => $this->teacher->id, 'author' => 'Tom',
+        ];
+        $storage = get_file_storage();
+        $storage->create_file_from_string($record, 'A');
+        $storage->create_file_from_string(['filename' => 'b.png'] + $record, 'B');
+        $version = course_state::try_capture((int)$this->course->id, 'edit', 1);
+        $copies = $storage->get_area_files($record['contextid'], 'local_rewind', 'course', $version->id, 'id', false);
+        $this->assertCount(2, $copies);
+        foreach ($copies as $copy) {
+            $this->assertSame([null, null], [$copy->get_userid(), $copy->get_author()]);
+        }
+        // A file that never changed keeps its author.
+        $storage->get_file($record['contextid'], 'course', 'section', $section->id, '/', 'b.png')->delete();
+        $restorer = new course_restorer($version);
+        $this->assertTrue($restorer->restore($restorer->hash(course_state::read((int)$this->course->id))));
+        $file = $storage->get_file($record['contextid'], 'course', 'section', $section->id, '/', 'a.png');
+        $this->assertSame('Tom', $file->get_author());
+        $this->assertTrue($storage->file_exists($record['contextid'], 'course', 'section', $section->id, '/', 'b.png'));
     }
 }

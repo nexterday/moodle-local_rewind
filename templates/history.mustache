@@ -38,8 +38,11 @@
         <p class="fw-bold" data-rwd-region="position" aria-live="polite">{{version.title}}</p>
     </div>
     {{/several}}
-    <div class="row">
-        <div class="col-lg-4 order-lg-2 mb-3">
+    <div class="row gx-3">
+        <div class="col-lg-8" data-rwd-region="version">
+            {{#version}}{{> local_rewind/version}}{{/version}}
+        </div>
+        <div class="col-lg-4 mb-3">
             <h3 class="h5">{{#str}}allversions, local_rewind{{/str}}</h3>
             <div class="list-group mb-3">
                 {{#versions}}
@@ -90,9 +93,6 @@
             </form>
             {{/owncheckpoints}}
             {{/maycheckpoint}}
-        </div>
-        <div class="col-lg-8 order-lg-1" data-rwd-region="version">
-            {{#version}}{{> local_rewind/version}}{{/version}}
         </div>
     </div>
 </div>

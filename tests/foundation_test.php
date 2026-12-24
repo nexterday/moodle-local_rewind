@@ -16,6 +16,9 @@
 
 namespace local_rewind;
 
+use local_rewind\hook\register_adapters;
+use local_rewind\local\adapter\common;
+use local_rewind\local\adapter\label;
 use local_rewind\local\config;
 use local_rewind\local\registry;
 use local_rewind\local\retention;
@@ -116,6 +119,60 @@ final class foundation_test extends \advanced_testcase {
         $this->assertSame($hash, store::get($snapshot->id)->statehash);
         $this->assertNotSame(secrets::mark('a'), secrets::mark('b'));
         $this->assertSame('', secrets::mark(''));
+    }
+
+    public function test_space_is_limited(): void {
+        global $DB;
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $other = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        foreach (range(1, 4) as $number) {
+            $DB->set_field('page', 'content', str_repeat((string)$number, 400 * 1024), ['id' => $page->id]);
+            store::capture($page->cmid, 'edit', $number);
+        }
+        $ids = $DB->get_fieldset_select('local_rewind_snapshot', 'id', 'cmid = ?', [$page->cmid]);
+        $this->assertSame(0, retention::limit_size(), 'Without a limit nothing goes.');
+        $DB->insert_record('local_rewind_checkpoint_item', ['checkpointid' => 1, 'snapshotid' => min($ids)]);
+        set_config('maxsize', 1, 'local_rewind');
+        $this->assertSame(3, retention::limit_size());
+        // The newest one of each activity and the one of the checkpoint are left.
+        $left = $DB->get_fieldset_select('local_rewind_snapshot', 'id', 'cmid = ?', [$page->cmid]);
+        $this->assertEqualsCanonicalizing([min($ids), max($ids)], $left);
+        $this->assertNotNull(store::latest($other->cmid));
+    }
+
+    public function test_adapters_of_other_plugins(): void {
+        $course = $this->getDataGenerator()->create_course();
+        $wiki = $this->getDataGenerator()->create_module('wiki', ['course' => $course->id]);
+        $cm = get_coursemodule_from_id('', $wiki->cmid);
+        $this->redirectHook(register_adapters::class, fn(register_adapters $hook) => $hook->add('wiki', label::class));
+        $this->assertInstanceOf(label::class, registry::create($cm));
+        $this->assertTrue(registry::restorable('wiki'));
+
+        // A wrong or broken adapter stops nothing.
+        $this->redirectHook(register_adapters::class, fn(register_adapters $hook) => $hook->add('wiki', \stdClass::class));
+        $this->assertInstanceOf(common::class, registry::create($cm));
+        $this->assertDebuggingCalled();
+        $broken = get_class(new class ($cm, new \stdClass(), \context_module::instance($cm->id), true) extends label {
+            /**
+             * Fails unless it is told not to.
+             *
+             * @param \stdClass $cm
+             * @param \stdClass $instance
+             * @param \context_module $context
+             * @param bool $works
+             */
+            public function __construct(\stdClass $cm, \stdClass $instance, \context_module $context, bool $works = false) {
+                parent::__construct($cm, $instance, $context);
+                if (!$works) {
+                    throw new \coding_exception('Broken');
+                }
+            }
+        });
+        $this->redirectHook(register_adapters::class, fn(register_adapters $hook) => $hook->add('wiki', $broken));
+        $this->assertInstanceOf(common::class, registry::create($cm));
+        $this->assertDebuggingCalled();
+        $this->stopHookRedirections();
     }
 
     public function test_retention(): void {

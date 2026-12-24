@@ -46,6 +46,7 @@ class cleanup extends \core\task\scheduled_task {
         foreach ($several as $courseid) {
             $removed += retention::thin_course((int)$courseid);
         }
+        $removed += retention::limit_size();
         mtrace("Removed versions: $removed");
     }
 }

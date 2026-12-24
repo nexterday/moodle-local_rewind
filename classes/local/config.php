@@ -26,7 +26,7 @@ namespace local_rewind\local;
  */
 class config {
     /** @var int[] Numbers and their defaults. */
-    public const DEFAULTS = ['keepall' => 30, 'keepdaily' => 365, 'maxversions' => 200];
+    public const DEFAULTS = ['keepall' => 30, 'keepdaily' => 365, 'maxversions' => 200, 'maxsize' => 0];
 
     /**
      * Whether Rewind records and restores at all.
@@ -39,14 +39,22 @@ class config {
     }
 
     /**
+     * Activity types that the administrator has switched off.
+     *
+     * @return string[]
+     */
+    public static function excluded(): array {
+        return array_values(array_filter(explode(',', (string)get_config('local_rewind', 'excluded'))));
+    }
+
+    /**
      * Whether versions of an activity type are recorded.
      *
      * @param string $modname
      * @return bool
      */
     public static function records(string $modname): bool {
-        $excluded = explode(',', (string)get_config('local_rewind', 'excluded'));
-        return self::enabled() && !in_array($modname, $excluded, true);
+        return self::enabled() && !in_array($modname, self::excluded(), true);
     }
 
     /**

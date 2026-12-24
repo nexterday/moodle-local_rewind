@@ -17,6 +17,7 @@
 namespace local_rewind;
 
 use local_rewind\local\form;
+use local_rewind\local\references;
 use local_rewind\local\restorer;
 use local_rewind\local\selection;
 use local_rewind\local\store;
@@ -32,6 +33,7 @@ use stdClass;
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_rewind\local\adapter\assign::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_rewind\local\adapter\quiz::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(observer::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(references::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(selection::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_rewind\local\studentdata::class)]
 /**
@@ -51,6 +53,7 @@ use stdClass;
  * @covers     \local_rewind\local\adapter\assign
  * @covers     \local_rewind\local\adapter\quiz
  * @covers     \local_rewind\observer
+ * @covers     \local_rewind\local\references
  * @covers     \local_rewind\local\selection
  * @covers     \local_rewind\local\studentdata
  */
@@ -567,6 +570,106 @@ final class restorer_test extends \advanced_testcase {
         $plan = $restorer->restore($plan->hash(), null, true);
         $this->assertSame([3, true], $plan->checked['attempts']);
         $this->assertStringContainsString('attempts: 3', $restorer->report($plan));
+    }
+
+    /**
+     * Settings with a right of their own.
+     *
+     * @return array[]
+     */
+    public static function rights_provider(): array {
+        return [
+            'Course page' => ['visibleoncoursepage', 0, 1, 'moodle/course:activityvisibility'],
+            'Language' => ['lang', 'en', '', 'moodle/course:setforcedlanguage'],
+            'Download' => ['downloadcontent', 0, 1, 'moodle/course:configuredownloadcontent'],
+        ];
+    }
+
+    /**
+     * A setting the teacher has no right for stays, and the rest still comes back.
+     *
+     * @dataProvider rights_provider
+     * @param string $column
+     * @param mixed $then
+     * @param mixed $now
+     * @param string $capability
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('rights_provider')]
+    public function test_settings_with_their_own_right(string $column, $then, $now, string $capability): void {
+        global $DB;
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $this->course->id, 'name' => 'Old']);
+        $DB->set_field('course_modules', $column, $then, ['id' => $page->cmid]);
+        $snapshot = store::capture($page->cmid, 'edit', 1);
+        $DB->set_field('course_modules', $column, $now, ['id' => $page->cmid]);
+        $DB->set_field('page', 'name', 'New', ['id' => $page->id]);
+        $role = $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        assign_capability($capability, CAP_PROHIBIT, $role, \context_course::instance($this->course->id), true);
+        $plan = $this->undo($snapshot);
+        $this->assertSame(["cm.$column" => 'locked'], $plan->kept);
+        $this->assertEquals('Old', $DB->get_field('page', 'name', ['id' => $page->id]));
+        $this->assertEquals($now, $DB->get_field('course_modules', $column, ['id' => $page->cmid]));
+    }
+
+    public function test_restrictions_that_name_something_deleted_stay_away(): void {
+        global $DB;
+        $generator = $this->getDataGenerator();
+        $group = $generator->create_group(['courseid' => $this->course->id]);
+        $other = $generator->create_module('page', ['course' => $this->course->id, 'completion' => COMPLETION_TRACKING_MANUAL]);
+        $rule = fn(array $conditions): string => json_encode(['op' => '!|', 'c' => $conditions, 'show' => true]);
+        $courseid = (int)$this->course->id;
+        $ingroup = ['type' => 'group', 'id' => (int)$group->id];
+        $done = ['op' => '&', 'c' => [['type' => 'completion', 'cm' => (int)$other->cmid, 'e' => 1]]];
+        $this->assertTrue(references::exist(null, $courseid));
+        $any = [['type' => 'group'], ['type' => 'completion', 'cm' => -1, 'e' => 1]];
+        $this->assertTrue(references::exist($rule($any), $courseid));
+        $this->assertTrue(references::exist($rule([$ingroup, $done]), $courseid));
+        $this->assertFalse(references::exist($rule([$ingroup]), $courseid + 1));
+
+        $page = $generator->create_module('page', ['course' => $courseid]);
+        $DB->set_field('course_modules', 'availability', $rule([$done, $ingroup]), ['id' => $page->cmid]);
+        $snapshot = store::capture($page->cmid, 'edit', 1);
+        $DB->set_field('course_modules', 'availability', null, ['id' => $page->cmid]);
+        $this->assertSame([], (new restorer($snapshot))->plan()->kept);
+        groups_delete_group($group->id);
+        $plan = (new restorer($snapshot))->plan();
+        $this->assertSame([[], ['cm.availability' => 'missing']], [$plan->changes, $plan->kept]);
+        $DB->set_field('course_modules', 'deletioninprogress', 1, ['id' => $other->cmid]);
+        $this->assertFalse(references::exist($rule([$done]), $courseid));
+    }
+
+    public function test_versions_do_not_name_who_uploaded_files(): void {
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $this->course->id, 'content' => 'Old']);
+        $record = [
+            'contextid' => \context_module::instance($page->cmid)->id, 'component' => 'mod_page', 'filearea' => 'content',
+            'itemid' => 0, 'filepath' => '/', 'filename' => 'a.png', 'userid' => $this->teacher->id, 'author' => 'Tom Weber',
+        ];
+        $storage = get_file_storage();
+        $storage->create_file_from_string($record, 'A');
+        $snapshot = store::capture($page->cmid, 'edit', 1);
+        $copies = $storage->get_area_files($record['contextid'], 'local_rewind', 'snapshot', $snapshot->id, 'id', false);
+        $copy = reset($copies);
+        $this->assertSame([null, null], [$copy->get_userid(), $copy->get_author()]);
+        // A file that never changed keeps its author.
+        $GLOBALS['DB']->set_field('page', 'content', 'New', ['id' => $page->id]);
+        $this->undo($snapshot);
+        $file = $storage->get_file($record['contextid'], 'mod_page', 'content', 0, '/', 'a.png');
+        $this->assertSame('Tom Weber', $file->get_author());
+    }
+
+    public function test_what_is_gone_is_not_pointed_to(): void {
+        global $DB;
+        $grouping = $this->getDataGenerator()->create_grouping(['courseid' => $this->course->id]);
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $this->course->id, 'name' => 'Old']);
+        $DB->set_field('course_modules', 'groupingid', $grouping->id, ['id' => $page->cmid]);
+        $snapshot = store::capture($page->cmid, 'edit', 1);
+        $DB->set_field('course_modules', 'groupingid', 0, ['id' => $page->cmid]);
+        $DB->set_field('page', 'name', 'New', ['id' => $page->id]);
+        groups_delete_grouping($grouping->id);
+        $restorer = new restorer($snapshot);
+        $plan = $restorer->plan();
+        $this->assertSame([['instance.name'], ['cm.groupingid' => 'missing']], [$plan->changes, $plan->kept]);
+        $restorer->restore($plan->hash());
+        $this->assertEquals(0, $DB->get_field('course_modules', 'groupingid', ['id' => $page->cmid]));
     }
 
     public function test_only_real_submissions_are_named(): void {

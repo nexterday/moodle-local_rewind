@@ -25,6 +25,7 @@
 
 use local_rewind\local\batch;
 use local_rewind\local\checkpoints;
+use local_rewind\local\course_timeline;
 use local_rewind\local\timeline;
 
 require_once('../../config.php');
@@ -50,7 +51,8 @@ if ($checkpointid) {
     $batch = batch::from_checkpoint($checkpoint);
     $title = get_string('checkpointchanges', 'local_rewind', s($checkpoint->name));
 } else {
-    if ($since <= 0) {
+    // Only people who changed something here have a name on this page.
+    if ($since <= 0 || ($userid && !isset(course_timeline::people((int)$course->id)[$userid]))) {
         redirect($back);
     }
     $batch = batch::from_period((int)$course->id, $since, $userid);

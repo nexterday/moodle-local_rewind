@@ -38,6 +38,7 @@ class plan {
      * @param bool $completion whether the completion rules change
      * @param string[] $effects effects on students right now: state key => name of the effect
      * @param array[] $problems pairs of state keys with dates in the wrong order
+     * @param int $snapshotid the version that comes back
      */
     public function __construct(
         /** @var array current state */
@@ -54,15 +55,17 @@ class plan {
         public readonly array $effects = [],
         /** @var array[] pairs of state keys with dates in the wrong order */
         public readonly array $problems = [],
+        /** @var int the version that comes back */
+        public readonly int $snapshotid = 0,
     ) {
     }
 
     /**
-     * Identifies the state the plan was made for.
+     * Identifies what the user has seen: the present state and the version that would come back.
      *
      * @return string
      */
     public function hash(): string {
-        return state::hash($this->now);
+        return sha1($this->snapshotid . ' ' . state::hash($this->now));
     }
 }

@@ -76,6 +76,39 @@ class retention {
     }
 
     /**
+     * Removes the oldest versions of the site until all of them together fit into the space the administrator allows.
+     *
+     * The newest version of each activity and the versions of checkpoints always stay, so the result can be larger.
+     *
+     * @return int number of removed versions
+     */
+    public static function limit_size(): int {
+        global $DB;
+        $limit = config::number('maxsize') * 1024 * 1024;
+        $removed = 0;
+        while ($limit && statistics::size() > $limit) {
+            $ids = array_keys($DB->get_records_sql(
+                'SELECT s.id
+                   FROM {local_rewind_snapshot} s
+                  WHERE EXISTS (SELECT 1 FROM {local_rewind_snapshot} n WHERE n.cmid = s.cmid AND n.id > s.id)
+                        AND NOT EXISTS (SELECT 1 FROM {local_rewind_checkpoint_item} i WHERE i.snapshotid = s.id)
+               ORDER BY s.timecreated, s.id',
+                [],
+                0,
+                100
+            ));
+            if (!$ids) {
+                break;
+            }
+            foreach ($ids as $id) {
+                store::erase($id);
+            }
+            $removed += count($ids);
+        }
+        return $removed;
+    }
+
+    /**
      * Chooses the versions to remove.
      *
      * @param \stdClass[] $versions newest first, with id, timecreated and checkpoint

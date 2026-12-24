@@ -22,7 +22,7 @@
     Example context (json):
     {
         "id": 1, "title": "Tuesday, Tom Teacher", "nowtitle": "Now", "canrestore": true, "action": "#", "sesskey": "a", "expected": "b",
-        "anybundles": true, "anyeffects": false, "anykept": true, "kept": [{"name": "Maximum grade", "reason": "There are grades."}],
+        "anybundles": true, "anyeffects": false, "anykept": true, "kept": [{"name": "Maximum grade", "reason": "There are grades.", "places": []}],
         "bundles": [{"bundle": "instance.name", "name": "Name", "selectable": true, "anyrows": true, "toolong": false,
             "rows": [{"name": "Name", "now": "Weak 1", "then": "Week 1"}],
             "places": [{"id": "instance.intro#1", "selectable": true, "parts": [{"text": "old", "goes": true, "returns": false}]}],
@@ -91,7 +91,12 @@
     <div class="alert alert-secondary">
         <p class="fw-bold">{{#str}}keptheading, local_rewind{{/str}}</p>
         <ul class="mb-0">
-            {{#kept}}<li><strong>{{name}}:</strong> {{reason}}</li>{{/kept}}
+            {{#kept}}
+            <li>
+                <strong>{{name}}:</strong> {{reason}}
+                {{#places}}<div class="rwd-place border-start ps-3 my-2">{{> local_rewind/parts}}</div>{{/places}}
+            </li>
+            {{/kept}}
         </ul>
     </div>
     {{/anykept}}

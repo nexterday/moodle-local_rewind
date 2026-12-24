@@ -184,6 +184,12 @@ final class quiz_structure_test extends \advanced_testcase {
         $this->setUser($teacher);
         $plan = (new restorer($snapshot))->plan();
         $this->assertSame([[], ['structure' => 'structure']], [$plan->changes, $plan->kept]);
+        // The questions of that time are still shown, but cannot be chosen.
+        $cm = get_coursemodule_from_id('', $this->quiz->cmid, 0, false, MUST_EXIST);
+        $renderer = $GLOBALS['PAGE']->get_renderer('core');
+        $data = (new \local_rewind\output\version($snapshot, $cm))->export_for_template($renderer);
+        $this->assertFalse($data['canrestore']);
+        $this->assertNotEmpty($data['kept'][0]['places']);
         $this->assertEquals($spoiled, $this->rows());
     }
 

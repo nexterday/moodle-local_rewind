@@ -46,7 +46,10 @@ class observer {
         // The activity is saved already. A missing snapshot must not look like a failed save.
         $before = store::latest($event->objectid);
         $after = store::try_capture((int)$event->objectid, 'edit', (int)$event->userid);
-        if ($before && $after && $before->id !== $after->id && !CLI_SCRIPT && !AJAX_SCRIPT && !WS_SERVER) {
+        if (CLI_SCRIPT || AJAX_SCRIPT || WS_SERVER || !has_capability('local/rewind:view', $event->get_context())) {
+            return;
+        }
+        if ($before && $after && $before->id !== $after->id) {
             $url = new \moodle_url('/local/rewind/history.php', ['cmid' => $event->objectid, 'id' => $before->id]);
             \core\notification::success(get_string('savedundo', 'local_rewind', $url->out()));
         }

@@ -349,6 +349,26 @@ final class adapters_test extends \advanced_testcase {
         $DB->set_field('book_chapters', 'pagenum', 2, ['bookid' => $book->id, 'pagenum' => 3]);
     }
 
+    public function test_chapters_need_the_right_to_edit_the_book(): void {
+        global $DB;
+        [$book, $ids, $snapshot] = $this->book();
+        $this->delete_chapter($book, $ids[1]);
+        $DB->set_field('book_chapters', 'content', 'Oops', ['id' => $ids[0]]);
+        $DB->set_field('book', 'name', 'New name', ['id' => $book->id]);
+        $before = $DB->get_records('book_chapters', ['bookid' => $book->id], 'id');
+        $teacher = $this->getDataGenerator()->create_and_enrol(get_course($book->course), 'editingteacher');
+        $role = $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        assign_capability('mod/book:edit', CAP_PROHIBIT, $role, \context_course::instance($book->course), true);
+        $this->setUser($teacher);
+        $restorer = new restorer($snapshot);
+        $plan = $restorer->plan();
+        $this->assertSame(['instance.name'], $plan->changes);
+        $this->assertSame(['locked'], array_values(array_unique($plan->kept)));
+        $restorer->restore($plan->hash());
+        $this->assertEquals($before, $DB->get_records('book_chapters', ['bookid' => $book->id], 'id'));
+        $this->assertEquals($book->name, $DB->get_field('book', 'name', ['id' => $book->id]));
+    }
+
     public function test_book(): void {
         global $DB;
         [$book, $ids, $snapshot] = $this->book();

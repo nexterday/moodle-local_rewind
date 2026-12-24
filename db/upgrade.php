@@ -74,5 +74,13 @@ function xmldb_local_rewind_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026122400, 'local', 'rewind');
     }
 
+    if ($oldversion < 2026122406) {
+        // Copies of files kept the name of the person who had uploaded them.
+        foreach (['userid', 'author'] as $column) {
+            $DB->set_field('files', $column, null, ['component' => 'local_rewind']);
+        }
+        upgrade_plugin_savepoint(true, 2026122406, 'local', 'rewind');
+    }
+
     return true;
 }

@@ -169,7 +169,7 @@ class batch {
         $more = false;
         foreach ($this->activities as $cmid => [$snapshotid, $reason]) {
             $cm = $modinfo->cms[$cmid] ?? null;
-            if (!$cm || $cm->deletioninprogress || !has_capability('local/rewind:view', $cm->context)) {
+            if (!$cm || !checkpoints::may_see($cm)) {
                 continue;
             }
             $item = ['cmid' => $cmid, 'name' => $cm->get_formatted_name(), 'reason' => $reason, 'expected' => ''];
@@ -233,12 +233,13 @@ class batch {
             return null;
         }
         $now = course_state::read($this->courseid);
-        $target = (new course_restorer($this->coursestate))->target($now);
+        $restorer = new course_restorer($this->coursestate);
+        $target = $restorer->target($now);
         if ($target === $now) {
             return null;
         }
         return [
-            'expected' => course_state::hash($now),
+            'expected' => $restorer->hash($now),
             'places' => textdiff::lines(
                 course_state::lines($now, $this->courseid),
                 course_state::lines($target, $this->courseid)
@@ -261,7 +262,7 @@ class batch {
         foreach (array_slice($chosen, 0, self::MAXITEMS, true) as $cmid => $expected) {
             [$snapshotid, $reason] = $this->activities[$cmid] ?? [0, 'unknown'];
             $cm = $modinfo->cms[$cmid] ?? null;
-            if (!$cm || !$snapshotid || $reason || !version::may_restore($cm->context)) {
+            if (!$cm || !$snapshotid || $reason || !checkpoints::may_see($cm) || !version::may_restore($cm->context)) {
                 continue;
             }
             $results[] = ['name' => $cm->get_formatted_name(), 'error' => self::attempt(

@@ -181,6 +181,16 @@ class book extends base {
     }
 
     #[\Override]
+    public function guards(array $now, array $then): array {
+        if (has_capability('mod/book:edit', $this->context)) {
+            return [];
+        }
+        // Managing the activity does not include its chapters.
+        $keys = preg_grep('~^(chapters$|chapter\.|file\.chapter/)~', array_map('strval', array_keys($now + $then)));
+        return array_fill_keys($keys, 'locked');
+    }
+
+    #[\Override]
     public function prepare(stdClass $data, array $target, array $drafts): void {
         $this->drafts = $drafts;
     }

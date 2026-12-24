@@ -32,11 +32,55 @@ class statistics {
      */
     public static function totals(): array {
         global $DB;
-        $length = $DB->sql_length('state');
         $row = $DB->get_record_sql(
-            "SELECT COUNT(1) AS versions, COUNT(DISTINCT cmid) AS activities, SUM($length) AS textsize FROM {local_rewind_snapshot}"
+            'SELECT COUNT(1) AS versions, COUNT(DISTINCT cmid) AS activities FROM {local_rewind_snapshot}'
         );
-        $files = $DB->get_field_sql(
+        [$notin, $params] = $DB->get_in_or_equal(config::excluded() ?: [''], SQL_PARAMS_QM, '', false);
+        $waiting = $DB->count_records_sql(
+            "SELECT COUNT(1)
+               FROM {course_modules} cm
+               JOIN {modules} m ON m.id = cm.module
+              WHERE cm.deletioninprogress = 0 AND m.name $notin
+                    AND NOT EXISTS (SELECT 1 FROM {local_rewind_snapshot} s WHERE s.cmid = cm.id)",
+            $params
+        );
+        return [
+            'versions' => (int)$row->versions, 'activities' => (int)$row->activities, 'textsize' => self::textsize(),
+            'filesize' => self::filesize(), 'courseversions' => $DB->count_records('local_rewind_course'),
+            'checkpoints' => $DB->count_records('local_rewind_checkpoint'), 'waiting' => $waiting,
+            'failures' => (int)get_config('local_rewind', 'failures'),
+            'lastfailure' => json_decode((string)get_config('local_rewind', 'lastfailure'), true) ?: null,
+        ];
+    }
+
+    /**
+     * Space of all versions in bytes: their texts, and the files that nothing else needs.
+     *
+     * @return int
+     */
+    public static function size(): int {
+        return self::textsize() + self::filesize();
+    }
+
+    /**
+     * Length of the stored texts and settings.
+     *
+     * @return int
+     */
+    private static function textsize(): int {
+        global $DB;
+        $length = $DB->sql_length('state');
+        return (int)$DB->get_field_sql("SELECT SUM($length) FROM {local_rewind_snapshot}");
+    }
+
+    /**
+     * Size of the files that only versions still use.
+     *
+     * @return int
+     */
+    private static function filesize(): int {
+        global $DB;
+        return (int)$DB->get_field_sql(
             "SELECT SUM(size)
                FROM (SELECT DISTINCT contenthash, filesize AS size
                        FROM {files} f
@@ -45,18 +89,6 @@ class statistics {
                                               FROM {files} o
                                              WHERE o.contenthash = f.contenthash AND o.component <> 'local_rewind')) saved"
         );
-        $waiting = $DB->count_records_sql(
-            'SELECT COUNT(1)
-               FROM {course_modules} cm
-              WHERE cm.deletioninprogress = 0 AND NOT EXISTS (SELECT 1 FROM {local_rewind_snapshot} s WHERE s.cmid = cm.id)'
-        );
-        return [
-            'versions' => (int)$row->versions, 'activities' => (int)$row->activities, 'textsize' => (int)$row->textsize,
-            'filesize' => (int)$files, 'courseversions' => $DB->count_records('local_rewind_course'),
-            'checkpoints' => $DB->count_records('local_rewind_checkpoint'), 'waiting' => $waiting,
-            'failures' => (int)get_config('local_rewind', 'failures'),
-            'lastfailure' => json_decode((string)get_config('local_rewind', 'lastfailure'), true) ?: null,
-        ];
     }
 
     /**

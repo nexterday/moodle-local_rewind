@@ -136,6 +136,7 @@ class course_state {
                 get_file_storage()->create_file_from_storedfile([
                     'contextid' => $file->get_contextid(), 'component' => 'local_rewind', 'filearea' => 'course',
                     'itemid' => $id, 'filepath' => "/$sectionid" . $file->get_filepath(),
+                    'userid' => null, 'author' => null,
                 ], $file);
             }
         }

@@ -82,13 +82,49 @@ class course_restorer {
             if (!$mayhide) {
                 $section['visible'] = $present[$id]['visible'];
             }
+            if (!references::exist($section['availability'], (int)$this->course->id)) {
+                $section['availability'] = $present[$id]['availability'];
+            }
             if ($present[$id]['component']) {
                 // Name and visibility belong to the activity that owns the section.
                 $section = array_intersect_key($present[$id], array_flip(course_state::FIELDS)) + $section;
             }
             $target[] = $section;
         }
-        return $target;
+        return $this->may_move($present, $target) ? $target : array_map(
+            fn(array $section): array => array_replace($section, ['sequence' => $present[$section['id']]['sequence']]),
+            $target
+        );
+    }
+
+    /**
+     * Whether the present user may move all activities in the sections that change. The right can be taken away for one activity.
+     *
+     * @param array[] $present section id => section
+     * @param array[] $target
+     * @return bool
+     */
+    private function may_move(array $present, array $target): bool {
+        $cms = get_fast_modinfo($this->course->id)->cms;
+        foreach ($target as $section) {
+            $before = $present[$section['id']]['sequence'];
+            foreach ($section['sequence'] === $before ? [] : array_merge($before, $section['sequence']) as $cmid) {
+                if (isset($cms[$cmid]) && !has_capability('moodle/course:manageactivities', $cms[$cmid]->context)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Identifies what the user has seen: the present state and the version that would come back.
+     *
+     * @param array[] $now
+     * @return string
+     */
+    public function hash(array $now): string {
+        return sha1($this->version->id . ' ' . course_state::hash($now));
     }
 
     /**
@@ -109,7 +145,7 @@ class course_restorer {
         restorer::$running = true;
         try {
             $now = course_state::read($this->course->id);
-            if (course_state::hash($now) !== $expected) {
+            if ($this->hash($now) !== $expected) {
                 throw new moodle_exception('changedsince', 'local_rewind');
             }
             $target = $this->target($now);
@@ -229,7 +265,15 @@ class course_restorer {
     private function restore_files(int $sectionid, array $hashes): void {
         $storage = get_file_storage();
         $contextid = context_course::instance($this->course->id)->id;
-        $storage->delete_area_files($contextid, 'course', 'section', $sectionid);
+        foreach ($storage->get_area_files($contextid, 'course', 'section', $sectionid, 'id', false) as $file) {
+            // A file that is the same stays, with its author.
+            $path = $file->get_filepath() . $file->get_filename();
+            if (($hashes[$path] ?? null) === $file->get_contenthash()) {
+                unset($hashes[$path]);
+            } else {
+                $file->delete();
+            }
+        }
         $saved = $storage->get_area_files($contextid, 'local_rewind', 'course', $this->version->id, 'filepath, filename', false);
         foreach ($saved as $file) {
             $path = preg_replace("~^/$sectionid/~", '/', $file->get_filepath(), 1, $count);

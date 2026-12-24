@@ -101,7 +101,14 @@ class version implements \core\output\renderable, \core\output\templatable {
         $kept = [];
         foreach ($this->plan->kept ?? [] as $key => $reason) {
             $name = $this->describer->name(selection::bundle($this->adapter, $key));
-            $kept["$name $reason"] ??= ['name' => $name, 'reason' => $this->adapter->reason($reason)];
+            $kept["$name $reason"] ??= ['name' => $name, 'reason' => $this->adapter->reason($reason), 'places' => []];
+            if ($reason !== 'secret') {
+                // For reference: how it was, although it stays.
+                $kept["$name $reason"]['places'] = array_merge(
+                    $kept["$name $reason"]['places'],
+                    $this->compared($key, $now[$key] ?? null, $this->then[$key] ?? null) ?? []
+                );
+            }
         }
         $previews = $this->previews();
         return [
@@ -155,9 +162,8 @@ class version implements \core\output\renderable, \core\output\templatable {
                 $bundles[$bundle]['toolong'] = $places === null;
                 continue;
             }
-            $lines = $this->adapter->lines($key, $target[$key] ?? null);
-            if ($lines !== null) {
-                $places = textdiff::lines((array)$this->adapter->lines($key, $now[$key] ?? null), $lines);
+            $places = $this->compared($key, $now[$key] ?? null, $target[$key] ?? null);
+            if ($places !== null) {
                 $bundles[$bundle]['places'] = array_map(fn(array $place): array => $place + ['selectable' => false], $places);
                 continue;
             }
@@ -167,6 +173,19 @@ class version implements \core\output\renderable, \core\output\templatable {
             $bundle['anyrows'] = (bool)$bundle['rows'];
         }
         return array_values($bundles);
+    }
+
+    /**
+     * Compares a list that the adapter can show line by line.
+     *
+     * @param string $key
+     * @param string|null $now
+     * @param string|null $then
+     * @return array[]|null places with their parts, null if the setting is no list
+     */
+    private function compared(string $key, ?string $now, ?string $then): ?array {
+        $lines = $this->adapter->lines($key, $then);
+        return $lines === null ? null : textdiff::lines((array)$this->adapter->lines($key, $now), $lines);
     }
 
     /**

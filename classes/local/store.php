@@ -76,6 +76,9 @@ class store {
                 'itemid' => $id,
                 'filepath' => '/' . dirname($key) . '/',
                 'filename' => $file->get_filename(),
+                // Versions are not personal data. Who uploaded the file is not kept.
+                'userid' => null,
+                'author' => null,
             ], $file);
         }
         $transaction->allow_commit();
@@ -264,7 +267,7 @@ class store {
         $files = [];
         foreach ($target as $key => $hash) {
             $path = str_starts_with($key, 'file.') ? substr($key, strlen('file.')) : null;
-            foreach ($path === null ? [] : [$saved[$path] ?? null, $current[$path] ?? null] as $file) {
+            foreach ($path === null ? [] : [$current[$path] ?? null, $saved[$path] ?? null] as $file) {
                 if ($file?->get_contenthash() === $hash) {
                     $files["/$path"] = $file;
                     break;

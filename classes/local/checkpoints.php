@@ -93,8 +93,18 @@ class checkpoints {
         $cms = get_fast_modinfo($courseid)->get_cms();
         return array_values(array_map(fn($cm): int => (int)$cm->id, array_filter(
             $cms,
-            fn($cm): bool => !$cm->deletioninprogress && has_capability('local/rewind:view', $cm->context)
+            [self::class, 'may_see']
         )));
+    }
+
+    /**
+     * Whether the present user may see an activity and its history.
+     *
+     * @param \cm_info $cm
+     * @return bool
+     */
+    public static function may_see(\cm_info $cm): bool {
+        return !$cm->deletioninprogress && $cm->uservisible && has_capability('local/rewind:view', $cm->context);
     }
 
     /**

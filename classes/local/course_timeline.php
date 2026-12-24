@@ -122,11 +122,12 @@ class course_timeline {
      */
     public static function people(int $courseid): array {
         global $DB;
+        [$insql, $params] = $DB->get_in_or_equal(checkpoints::visible_activities($courseid), SQL_PARAMS_QM, '', true, 0);
         $ids = $DB->get_fieldset_sql(
-            'SELECT userid FROM {local_rewind_snapshot} WHERE courseid = ? AND userid <> 0
+            "SELECT userid FROM {local_rewind_snapshot} WHERE courseid = ? AND userid <> 0 AND cmid $insql
               UNION
-             SELECT userid FROM {local_rewind_course} WHERE courseid = ? AND userid <> 0',
-            [$courseid, $courseid]
+             SELECT userid FROM {local_rewind_course} WHERE courseid = ? AND userid <> 0",
+            [$courseid, ...$params, $courseid]
         );
         $people = array_filter(array_combine($ids, array_map(fn($id): string => timeline::who((int)$id), $ids)));
         \core_collator::asort($people);

@@ -54,6 +54,11 @@ final class site_test extends \core_reportbuilder\tests\core_reportbuilder_testc
         $this->getDataGenerator()->create_module('lti', ['course' => $course->id]);
         $before = statistics::totals();
         $this->assertSame([2, 2, 0, 0], [$before['versions'], $before['activities'], $before['waiting'], $before['filesize']]);
+        set_config('excluded', 'lti,wiki', 'local_rewind');
+        $this->getDataGenerator()->create_module('wiki', ['course' => $course->id]);
+        $this->assertSame(0, statistics::totals()['waiting'], 'Types that are switched off do not wait.');
+        set_config('excluded', '', 'local_rewind');
+        $this->assertSame(1, statistics::totals()['waiting']);
         $file = [
             'contextid' => \context_module::instance($page->cmid)->id, 'component' => 'mod_page', 'filearea' => 'content',
             'itemid' => 0, 'filepath' => '/', 'filename' => 'a.txt',
