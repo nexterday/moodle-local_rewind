@@ -1,0 +1,87 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rewind/batch
+
+    What would change in a course, with a choice.
+
+    Example context (json):
+    {
+        "action": "https://example.com/local/rewind/batch.php", "params": [{"name": "since", "value": 1}], "courseid": 2, "sesskey": "a",
+        "back": "https://example.com/", "any": true, "more": false, "max": 100, "anyeffects": false, "mayrestore": true,
+        "activities": [{"cmid": 5, "name": "Week 1", "url": "https://example.com/", "expected": "b", "changes": 2, "kept": 0,
+            "effects": [], "selectable": true, "why": ""}],
+        "structure": {"expected": "c", "places": [{"parts": [{"text": "Week 1", "goes": true, "returns": false}]}]}
+    }
+}}
+{{^any}}
+<p>{{#str}}nodifference, local_rewind{{/str}}</p>
+<p><a class="btn btn-secondary" href="{{back}}">{{#str}}back{{/str}}</a></p>
+{{/any}}
+{{#any}}
+<form method="post" action="{{action}}">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="courseid" value="{{courseid}}">
+    {{#params}}<input type="hidden" name="{{name}}" value="{{value}}">{{/params}}
+    <p>{{#str}}batchintro, local_rewind{{/str}}</p>
+    {{#more}}<div class="alert alert-info">{{#str}}batchmore, local_rewind, {{max}}{{/str}}</div>{{/more}}
+    <ul class="list-group mb-3">
+        {{#activities}}
+        <li class="list-group-item">
+            {{#selectable}}
+            <label class="fw-bold py-1">
+                <input type="checkbox" class="form-check-input me-1" name="activities[]" value="{{cmid}}" checked>
+                {{{name}}}
+            </label>
+            <input type="hidden" name="expected[{{cmid}}]" value="{{expected}}">
+            {{/selectable}}
+            {{^selectable}}<strong>{{{name}}}</strong>{{/selectable}}
+            {{#changes}}({{#str}}changescount, local_rewind, {{changes}}{{/str}}){{/changes}}
+            <a class="d-inline-block py-1 ms-2" href="{{url}}">{{#str}}details, local_rewind{{/str}}<span class="visually-hidden"> {{{name}}}</span></a>
+            {{#why}}<div class="text-body-secondary">{{why}}</div>{{/why}}
+            {{#kept}}<div class="text-body-secondary">{{#str}}batchkept, local_rewind, {{kept}}{{/str}}</div>{{/kept}}
+            {{#effects}}<div class="alert alert-warning p-2 mb-0 mt-1">{{.}}</div>{{/effects}}
+        </li>
+        {{/activities}}
+        {{#structure}}
+        <li class="list-group-item">
+            {{#mayrestore}}
+            <label class="fw-bold py-1">
+                <input type="checkbox" class="form-check-input me-1" name="structure" value="{{expected}}" checked>
+                {{#str}}coursestructure, local_rewind{{/str}}
+            </label>
+            {{/mayrestore}}
+            {{^mayrestore}}<strong>{{#str}}coursestructure, local_rewind{{/str}}</strong>{{/mayrestore}}
+            {{#places}}
+            <div class="rwd-place border-start ps-3 mb-2">{{> local_rewind/parts}}</div>
+            {{/places}}
+            <div class="text-body-secondary">{{#str}}coursestructurenote, local_rewind{{/str}}</div>
+        </li>
+        {{/structure}}
+    </ul>
+    {{#mayrestore}}
+    {{#anyeffects}}
+    <label class="d-block py-2">
+        <input type="checkbox" class="form-check-input me-1" name="accepted" value="1">
+        {{#str}}accept, local_rewind{{/str}}
+    </label>
+    {{/anyeffects}}
+    <button type="submit" class="btn btn-primary">{{#str}}restorechosen, local_rewind{{/str}}</button>
+    {{/mayrestore}}
+    <a class="btn btn-secondary" href="{{back}}">{{#str}}cancel{{/str}}</a>
+</form>
+{{/any}}

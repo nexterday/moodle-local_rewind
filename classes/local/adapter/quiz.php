@@ -19,7 +19,7 @@ namespace local_rewind\local\adapter;
 use stdClass;
 
 /**
- * Quiz. Questions, marks and the maximum grade are watched, but never restored.
+ * Quiz. Questions, marks and the maximum grade only come back as long as no student has begun an attempt.
  *
  * @package    local_rewind
  * @copyright  2026 Nexterday {@link https://github.com/nexterday}
@@ -52,46 +52,16 @@ class quiz extends base {
             // A share of the maximum grade, so that it stays right if the maximum changes.
             'from' => $grade > 0 ? sprintf('%.10F', $row->mingrade / $grade) : '0',
         ], $this->feedback());
-        return ['feedback' => json_encode($feedback), 'structure' => json_encode($this->structure())];
+        return ['feedback' => json_encode($feedback), 'structure' => json_encode($this->structure()->read())];
     }
 
     /**
      * Questions, sections, marks and the maximum grade.
      *
-     * @return array
+     * @return quiz_structure
      */
-    private function structure(): array {
-        global $DB;
-        $params = ['context' => $this->context->id, 'component' => 'mod_quiz', 'area' => 'slot', 'quiz' => $this->instance->id];
-        $where = 'r.itemid = s.id AND r.usingcontextid = :context AND r.component = :component AND r.questionarea = :area';
-        $slots = $DB->get_records_sql(
-            "SELECT s.id, s.slot, s.page, s.maxmark, s.requireprevious, s.displaynumber, r.questionbankentryid, r.version
-               FROM {quiz_slots} s
-          LEFT JOIN {question_references} r ON $where
-              WHERE s.quizid = :quiz
-           ORDER BY s.slot",
-            $params
-        );
-        $sets = $DB->get_records_sql_menu(
-            "SELECT s.slot, r.filtercondition
-               FROM {quiz_slots} s
-               JOIN {question_set_references} r ON $where
-              WHERE s.quizid = :quiz
-           ORDER BY s.slot",
-            $params
-        );
-        $sections = $DB->get_records(
-            'quiz_sections',
-            ['quizid' => $this->instance->id],
-            'firstslot',
-            'firstslot, heading, shufflequestions'
-        );
-        return [
-            'grade' => $this->instance->grade,
-            'slots' => array_map(fn(stdClass $slot): array => array_slice((array)$slot, 1), array_values($slots)),
-            'random' => $sets,
-            'sections' => array_values($sections),
-        ];
+    private function structure(): quiz_structure {
+        return new quiz_structure($this->instance, $this->context);
     }
 
     #[\Override]
@@ -221,20 +191,38 @@ class quiz extends base {
 
     #[\Override]
     public function same(string $key, ?string $a, ?string $b): bool {
+        if ($key === 'structure' && $a !== null && $b !== null) {
+            return quiz_structure::same(json_decode($a, true), json_decode($b, true));
+        }
         if ($key !== 'feedback' || $a === null || $b === null) {
             return parent::same($key, $a, $b);
         }
         // Moodle rounds the boundaries when the maximum grade changes.
+        // It also adds an empty text on the first save, which is the same as no feedback.
         $round = fn(string $json): array => array_map(
             fn(array $row): array => ['from' => round((float)$row['from'], 4)] + $row,
-            json_decode($json, true)
+            array_filter(json_decode($json, true), fn(array $row): bool => (string)$row['text'] !== '' || (float)$row['from'] > 0)
         );
         return $round($a) == $round($b);
     }
 
     #[\Override]
     public function guards(array $now, array $then): array {
-        return ['structure' => 'structure'];
+        $obstacle = isset($then['structure']) ? $this->structure()->obstacle(json_decode($then['structure'], true)) : 'structure';
+        return $obstacle ? ['structure' => $obstacle] : [];
+    }
+
+    #[\Override]
+    public function lines(string $key, ?string $value): ?array {
+        return $key === 'structure' ? $this->structure()->lines(json_decode((string)$value, true)) : null;
+    }
+
+    #[\Override]
+    public function finish(array $target): void {
+        $then = json_decode($target['structure'], true);
+        if (!quiz_structure::same($this->structure()->read(), $then)) {
+            $this->structure()->restore($then);
+        }
     }
 
     #[\Override]
@@ -255,6 +243,8 @@ class quiz extends base {
             $data->feedbacktext[0] = ['text' => '', 'format' => FORMAT_HTML, 'itemid' => file_get_unused_draft_itemid()];
         }
         unset($data->repaginatenow);
+        // The form drops this number while completion is off.
+        $data->completionminattempts = (int)$target['instance.completionminattempts'];
         $data->completionminattemptsenabled = (int)!empty($target['instance.completionminattempts']);
     }
 }

@@ -154,6 +154,12 @@ class version implements \core\output\renderable, \core\output\templatable {
                 $bundles[$bundle]['toolong'] = $places === null;
                 continue;
             }
+            $lines = $this->adapter->lines($key, $target[$key] ?? null);
+            if ($lines !== null) {
+                $places = textdiff::lines((array)$this->adapter->lines($key, $now[$key] ?? null), $lines);
+                $bundles[$bundle]['places'] = array_map(fn(array $place): array => $place + ['selectable' => false], $places);
+                continue;
+            }
             $bundles[$bundle]['rows'][] = $this->row($key, $now[$key] ?? null, $target[$key] ?? null);
         }
         foreach ($bundles as &$bundle) {

@@ -153,6 +153,17 @@ abstract class base {
     }
 
     /**
+     * Value of a setting that is a list, such as the questions of a quiz, one line for each item.
+     *
+     * @param string $key state key
+     * @param string|null $value
+     * @return string[]|null plain text, null if the setting is not a list
+     */
+    public function lines(string $key, ?string $value): ?array {
+        return null;
+    }
+
+    /**
      * Why a setting stays as it is.
      *
      * @param string $reason as returned by guards()

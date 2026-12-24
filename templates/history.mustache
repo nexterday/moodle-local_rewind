@@ -21,7 +21,8 @@
 
     Example context (json):
     {
-        "cmid": 5, "page": 0, "several": true, "last": 1, "position": 0, "with": 0, "json": "[]",
+        "cmid": 5, "courseid": 2, "maycheckpoint": true, "checkpointurl": "https://example.com/", "maxname": 100, "sesskey": "a",
+        "owncheckpoints": [{"id": 1, "name": "Before the exam"}], "page": 0, "several": true, "last": 1, "position": 0, "with": 0, "json": "[]",
         "baseurl": "https://example.com/local/rewind/history.php?cmid=5",
         "versions": [{"id": 1, "title": "Tuesday, Tom Teacher", "time": "Tuesday", "what": "Saved", "who": "Tom Teacher",
             "changes": 2, "chosen": true, "compared": false, "url": "#"}],
@@ -46,6 +47,7 @@
                     data-rwd-version="{{id}}"{{#chosen}} aria-current="true"{{/chosen}}>
                     <strong>{{time}}</strong><br>
                     {{what}}{{#who}}, {{who}}{{/who}}{{#changes}} ({{#str}}changescount, local_rewind, {{changes}}{{/str}}){{/changes}}
+                    {{#checkpoints}}<br><span class="badge text-bg-info">{{checkpoints}}</span>{{/checkpoints}}
                 </a>
                 {{/versions}}
             </div>
@@ -66,6 +68,28 @@
                 <button type="submit" class="btn btn-secondary">{{#str}}compare, local_rewind{{/str}}</button>
             </form>
             {{/several}}
+            {{#maycheckpoint}}
+            <form method="post" action="{{checkpointurl}}" class="mt-3">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="courseid" value="{{courseid}}">
+                <input type="hidden" name="cmid" value="{{cmid}}">
+                <input type="hidden" name="action" value="create">
+                <h3 class="h5">{{#str}}checkpointcreate, local_rewind{{/str}}</h3>
+                <label for="rwd-checkpoint" class="form-label">{{#str}}checkpointname, local_rewind{{/str}}</label>
+                <input type="text" class="form-control mb-2" id="rwd-checkpoint" name="name" maxlength="{{maxname}}" required>
+                <button type="submit" class="btn btn-secondary">{{#str}}checkpointcreate, local_rewind{{/str}}</button>
+            </form>
+            {{#owncheckpoints}}
+            <form method="post" action="{{checkpointurl}}" class="mt-2">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="courseid" value="{{courseid}}">
+                <input type="hidden" name="cmid" value="{{cmid}}">
+                <input type="hidden" name="id" value="{{id}}">
+                <input type="hidden" name="action" value="delete">
+                {{name}} <button type="submit" class="btn btn-sm btn-outline-secondary">{{#str}}delete{{/str}}<span class="visually-hidden"> {{name}}</span></button>
+            </form>
+            {{/owncheckpoints}}
+            {{/maycheckpoint}}
         </div>
         <div class="col-lg-8 order-lg-1" data-rwd-region="version">
             {{#version}}{{> local_rewind/version}}{{/version}}

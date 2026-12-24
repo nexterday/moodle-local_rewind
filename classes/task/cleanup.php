@@ -42,6 +42,10 @@ class cleanup extends \core\task\scheduled_task {
         foreach ($several as $cmid) {
             $removed += retention::thin((int)$cmid);
         }
+        $several = $DB->get_fieldset_sql('SELECT courseid FROM {local_rewind_course} GROUP BY courseid HAVING COUNT(1) > 1');
+        foreach ($several as $courseid) {
+            $removed += retention::thin_course((int)$courseid);
+        }
         mtrace("Removed versions: $removed");
     }
 }

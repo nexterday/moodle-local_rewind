@@ -70,7 +70,7 @@
                     {{#str}}thisplace, local_rewind{{/str}}
                 </label>
                 {{/selectable}}
-                <div class="rwd-place">{{#parts}}{{#goes}}<del class="rwd-goes">{{text}}</del>{{/goes}}{{#returns}}<ins class="rwd-returns">{{text}}</ins>{{/returns}}{{^goes}}{{^returns}}{{text}}{{/returns}}{{/goes}}{{/parts}}</div>
+                <div class="rwd-place">{{> local_rewind/parts}}</div>
             </div>
             {{/places}}
             {{#anyrows}}

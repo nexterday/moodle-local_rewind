@@ -47,6 +47,7 @@ class timeline {
             $page * self::PAGESIZE,
             self::PAGESIZE
         );
+        $names = checkpoints::names($cmid);
         return array_map(fn(stdClass $version): array => [
             'id' => (int)$version->id,
             'title' => self::title($version),
@@ -54,6 +55,7 @@ class timeline {
             'what' => get_string('source_' . $version->source, 'local_rewind'),
             'who' => self::who((int)$version->userid),
             'changes' => (int)$version->changes,
+            'checkpoints' => implode(', ', $names[$version->id] ?? []),
         ], array_values($versions));
     }
 

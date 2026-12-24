@@ -98,6 +98,21 @@ function local_rewind_pluginfile($course, $cm, $context, $filearea, $args, $forc
 }
 
 /**
+ * Adds "Course history" to the menu of a course.
+ *
+ * @param navigation_node $navigation
+ * @param stdClass $course
+ * @param context $context
+ */
+function local_rewind_extend_navigation_course(navigation_node $navigation, stdClass $course, context $context): void {
+    if (\local_rewind\local\config::enabled() && has_capability('local/rewind:viewcourse', $context)) {
+        $url = new moodle_url('/local/rewind/course.php', ['id' => $course->id]);
+        $name = get_string('coursehistory', 'local_rewind');
+        $navigation->add($name, $url, navigation_node::TYPE_SETTING, null, 'local_rewind', new pix_icon('i/history', ''));
+    }
+}
+
+/**
  * Adds "History" to the menu of an activity.
  *
  * @param settings_navigation $navigation

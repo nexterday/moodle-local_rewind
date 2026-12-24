@@ -107,8 +107,7 @@ final class history_test extends \advanced_testcase {
      * @return array [course, page, teacher]
      */
     private function page(): array {
-        global $CFG, $DB;
-        require_once($CFG->dirroot . '/lib/externallib.php');
+        global $DB;
         $this->resetAfterTest();
         $this->preventResetByRollback();
         $course = $this->getDataGenerator()->create_course();

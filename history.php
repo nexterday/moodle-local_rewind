@@ -24,6 +24,7 @@
  */
 
 use local_rewind\local\adapter\base;
+use local_rewind\local\checkpoints;
 use local_rewind\local\store;
 use local_rewind\local\timeline;
 use local_rewind\output\version;
@@ -85,6 +86,15 @@ if (!base::create($record)) {
         'with' => $with,
         'baseurl' => $url->out(false),
         'version' => $version->export_for_template($OUTPUT),
+        'courseid' => $course->id,
+        'sesskey' => sesskey(),
+        'maycheckpoint' => has_capability('local/rewind:checkpoint', context_course::instance($course->id)),
+        'checkpointurl' => (new moodle_url('/local/rewind/checkpoint.php'))->out(false),
+        'maxname' => checkpoints::MAXNAME,
+        'owncheckpoints' => array_values(array_map(
+            fn(stdClass $checkpoint): array => ['id' => $checkpoint->id, 'name' => $checkpoint->name],
+            checkpoints::all((int)$course->id, (int)$cm->id)
+        )),
     ]);
     echo $OUTPUT->paging_bar(timeline::count($cm->id), $page, timeline::PAGESIZE, $url);
     $PAGE->requires->js_call_amd('local_rewind/timeline', 'init');

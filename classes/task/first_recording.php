@@ -17,6 +17,7 @@
 namespace local_rewind\task;
 
 use local_rewind\local\config;
+use local_rewind\local\course_state;
 use local_rewind\local\store;
 
 /**
@@ -42,7 +43,20 @@ class first_recording extends \core\task\scheduled_task {
         if (!config::enabled()) {
             return;
         }
+        $courses = $DB->get_fieldset_sql(
+            'SELECT c.id
+               FROM {course} c
+              WHERE c.id <> ? AND NOT EXISTS (SELECT 1 FROM {local_rewind_course} r WHERE r.courseid = c.id)
+           ORDER BY c.id',
+            [SITEID]
+        );
         $end = time() + self::SECONDS;
+        foreach ($courses as $courseid) {
+            course_state::try_capture((int)$courseid, 'baseline');
+            if (time() > $end) {
+                return;
+            }
+        }
         $from = (int)get_config('local_rewind', 'recordedto');
         do {
             $cms = $DB->get_records_sql(

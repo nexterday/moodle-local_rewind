@@ -62,3 +62,17 @@ foreach ($quizevents as $name) {
         'internal' => false,
     ];
 }
+foreach (['course_section_created', 'course_section_updated', 'course_section_deleted', 'course_module_deleted'] as $name) {
+    $observers[] = [
+        'eventname' => "\\core\\event\\$name",
+        'callback' => '\local_rewind\observer::sections',
+        'internal' => false,
+    ];
+}
+foreach (['question_created', 'question_updated'] as $name) {
+    $observers[] = [
+        'eventname' => "\\core\\event\\$name",
+        'callback' => '\local_rewind\observer::question',
+        'internal' => false,
+    ];
+}

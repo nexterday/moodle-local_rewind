@@ -109,11 +109,21 @@ class store {
         try {
             return self::capture($cmid, $source, $userid);
         } catch (\Throwable $e) {
-            set_config('failures', (int)get_config('local_rewind', 'failures') + 1, 'local_rewind');
-            set_config('lastfailure', time() . " $cmid " . get_class($e), 'local_rewind');
-            debugging('Rewind could not record a version: ' . $e->getMessage(), DEBUG_NORMAL, $e->getTrace());
+            self::failed("activity $cmid", $e);
             return null;
         }
+    }
+
+    /**
+     * Counts a version that could not be recorded.
+     *
+     * @param string $what
+     * @param \Throwable $e
+     */
+    public static function failed(string $what, \Throwable $e): void {
+        set_config('failures', (int)get_config('local_rewind', 'failures') + 1, 'local_rewind');
+        set_config('lastfailure', json_encode(['time' => time(), 'what' => $what, 'error' => get_class($e)]), 'local_rewind');
+        debugging("Rewind could not record a version ($what): " . $e->getMessage(), DEBUG_NORMAL, $e->getTrace());
     }
 
     /**

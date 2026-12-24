@@ -61,6 +61,28 @@ class textdiff {
     }
 
     /**
+     * The places where two lists of lines differ.
+     *
+     * @param string[] $now
+     * @param string[] $then
+     * @return array[] places with number and parts
+     */
+    public static function lines(array $now, array $then): array {
+        $places = [];
+        $words = fn(array $lines): array
+            => $lines ? preg_split('/(\s+)/u', implode("\n", $lines), -1, PREG_SPLIT_DELIM_CAPTURE) : [];
+        foreach (blocks::steps($now, $then) as $number => [$equal, $froma, $toa, $fromb, $tob]) {
+            if (!$equal && count($places) < self::MAXPLACES) {
+                $places[] = ['number' => $number, 'parts' => self::parts(
+                    $words(array_slice($now, $froma, $toa - $froma)),
+                    $words(array_slice($then, $fromb, $tob - $fromb))
+                )];
+            }
+        }
+        return $places;
+    }
+
+    /**
      * Words and the space between them.
      *
      * @param string[] $blocks

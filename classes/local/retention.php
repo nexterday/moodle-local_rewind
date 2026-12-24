@@ -52,6 +52,30 @@ class retention {
     }
 
     /**
+     * Removes the versions of the sections of a course that are too old or too many.
+     *
+     * @param int $courseid
+     * @return int number of removed versions
+     */
+    public static function thin_course(int $courseid): int {
+        global $DB;
+        $versions = $DB->get_records_sql(
+            "SELECT s.id, s.courseid, s.timecreated,
+                    CASE WHEN EXISTS (SELECT 1 FROM {local_rewind_checkpoint_item} i WHERE i.coursestateid = s.id)
+                         THEN 1 ELSE 0 END AS checkpoint
+               FROM {local_rewind_course} s
+              WHERE s.courseid = ?
+           ORDER BY s.id DESC",
+            [$courseid]
+        );
+        $remove = self::surplus(array_values($versions), \core\di::get(\core\clock::class)->time());
+        foreach ($remove as $id) {
+            course_state::erase($versions[$id]);
+        }
+        return count($remove);
+    }
+
+    /**
      * Chooses the versions to remove.
      *
      * @param \stdClass[] $versions newest first, with id, timecreated and checkpoint

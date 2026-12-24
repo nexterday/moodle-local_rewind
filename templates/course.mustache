@@ -1,0 +1,126 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rewind/course
+
+    Checkpoints of a course and a list of what was changed.
+
+    Example context (json):
+    {
+        "courseid": 2, "url": "https://example.com/local/rewind/course.php", "sesskey": "a", "any": true, "maycheckpoint": true,
+        "checkpointurl": "https://example.com/local/rewind/checkpoint.php", "maxname": 100, "undourl": "https://example.com/",
+        "periods": [{"value": 24, "name": "1 day", "chosen": true}], "people": [{"value": 0, "name": "Everybody", "chosen": true}],
+        "activities": [{"value": 0, "name": "All activities", "chosen": true}],
+        "checkpoints": [{"id": 1, "name": "Before the exam", "time": "Tuesday", "url": "https://example.com/"}],
+        "entries": [{"time": "Tuesday", "who": "Tom Teacher", "name": "Week 1", "what": "Saved", "changes": 2, "url": "https://example.com/"}]
+    }
+}}
+<h3 class="h5">{{#str}}checkpoints, local_rewind{{/str}}</h3>
+<p>{{#str}}checkpointsintro, local_rewind{{/str}}</p>
+<ul class="list-group mb-3">
+    {{#checkpoints}}
+    <li class="list-group-item">
+        <strong>{{name}}</strong> <span class="text-body-secondary">{{time}}</span>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            <a class="btn btn-sm btn-secondary" href="{{url}}">{{#str}}checkpointcompare, local_rewind{{/str}}<span class="visually-hidden"> {{name}}</span></a>
+            {{#maycheckpoint}}
+            <form method="post" action="{{checkpointurl}}" class="d-flex gap-2">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="courseid" value="{{courseid}}">
+                <input type="hidden" name="id" value="{{id}}">
+                <input type="hidden" name="action" value="rename">
+                <label class="visually-hidden" for="rwd-rename-{{id}}">{{#str}}checkpointname, local_rewind{{/str}}</label>
+                <input type="text" class="form-control form-control-sm" id="rwd-rename-{{id}}" name="name" value="{{name}}" maxlength="{{maxname}}" required>
+                <button type="submit" class="btn btn-sm btn-outline-secondary">{{#str}}rename{{/str}}</button>
+            </form>
+            <form method="post" action="{{checkpointurl}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="courseid" value="{{courseid}}">
+                <input type="hidden" name="id" value="{{id}}">
+                <input type="hidden" name="action" value="delete">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">{{#str}}delete{{/str}}<span class="visually-hidden"> {{name}}</span></button>
+            </form>
+            {{/maycheckpoint}}
+        </div>
+    </li>
+    {{/checkpoints}}
+</ul>
+{{#maycheckpoint}}
+<form method="post" action="{{checkpointurl}}" class="row g-2 align-items-end mb-4">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="courseid" value="{{courseid}}">
+    <input type="hidden" name="action" value="create">
+    <div class="col-sm-8 col-lg-5">
+        <label class="form-label" for="rwd-new">{{#str}}checkpointname, local_rewind{{/str}}</label>
+        <input type="text" class="form-control" id="rwd-new" name="name" maxlength="{{maxname}}" required>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">{{#str}}checkpointcreate, local_rewind{{/str}}</button>
+    </div>
+</form>
+{{/maycheckpoint}}
+<h3 class="h5">{{#str}}changesincourse, local_rewind{{/str}}</h3>
+<form method="get" action="{{url}}" class="row g-2 align-items-end mb-3">
+    <input type="hidden" name="id" value="{{courseid}}">
+    <div class="col-sm-auto">
+        <label class="form-label" for="rwd-hours">{{#str}}period, local_rewind{{/str}}</label>
+        <select class="form-select" id="rwd-hours" name="hours">
+            {{#periods}}<option value="{{value}}"{{#chosen}} selected{{/chosen}}>{{name}}</option>{{/periods}}
+        </select>
+    </div>
+    <div class="col-sm-auto">
+        <label class="form-label" for="rwd-user">{{#str}}person, local_rewind{{/str}}</label>
+        <select class="form-select" id="rwd-user" name="userid">
+            {{#people}}<option value="{{value}}"{{#chosen}} selected{{/chosen}}>{{name}}</option>{{/people}}
+        </select>
+    </div>
+    <div class="col-sm-auto">
+        <label class="form-label" for="rwd-activity">{{#str}}activity{{/str}}</label>
+        <select class="form-select" id="rwd-activity" name="cmid">
+            {{#activities}}<option value="{{value}}"{{#chosen}} selected{{/chosen}}>{{name}}</option>{{/activities}}
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-secondary">{{#str}}filter{{/str}}</button>
+    </div>
+</form>
+{{#undourl}}<p><a class="btn btn-outline-primary" href="{{undourl}}">{{#str}}undoall, local_rewind{{/str}}</a></p>{{/undourl}}
+{{^any}}<p>{{#str}}nochangesincourse, local_rewind{{/str}}</p>{{/any}}
+{{#any}}
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}}time{{/str}}</th>
+                <th scope="col">{{#str}}activity{{/str}}</th>
+                <th scope="col">{{#str}}whathappened, local_rewind{{/str}}</th>
+                <th scope="col">{{#str}}person, local_rewind{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#entries}}
+            <tr>
+                <td>{{time}}</td>
+                <td>{{#url}}<a href="{{url}}">{{{name}}}</a>{{/url}}{{^url}}{{{name}}}{{/url}}</td>
+                <td>{{what}}{{#changes}} ({{#str}}changescount, local_rewind, {{changes}}{{/str}}){{/changes}}</td>
+                <td>{{who}}</td>
+            </tr>
+            {{/entries}}
+        </tbody>
+    </table>
+</div>
+{{/any}}
