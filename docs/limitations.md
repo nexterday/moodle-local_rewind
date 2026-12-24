@@ -36,7 +36,8 @@ If the order of activities changes and a person may not move one of the activiti
 * Texts over 200 kB are marked as changed without showing the words.
 * A checkpoint or a period restores up to 100 activities at once.
 * In very large activities the data of students is checked by number, highest id and totals, not row by row. The page then says so.
-* Versions keep the files, but not the names of the people who uploaded them. A file that was deleted and comes back has no author.
+* Versions keep the files, but not the names of the people who uploaded them. A file that was deleted and comes back
+  belongs to the person who brought it back.
 * If students are working at the same moment and data changes during a restore, nothing is restored and you are asked to try again.
 * Versions are not part of course backups. A copied, imported or restored activity starts with a new history. The reason: a
   version may hold text that was removed on purpose.

@@ -491,6 +491,31 @@ final class restorer_test extends \advanced_testcase {
         $this->assertEquals($students, $this->student_data());
     }
 
+    public function test_files_keep_their_origin(): void {
+        global $DB;
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $this->course->id, 'content' => 'Text']);
+        $where = ['contextid' => \context_module::instance($page->cmid)->id, 'component' => 'mod_page', 'filearea' => 'content',
+            'itemid' => 0, 'filepath' => '/'];
+        $storage = get_file_storage();
+        // Moodle stores the name of an uploaded file as its origin.
+        $keep = $storage->create_file_from_string($where + ['filename' => 'keep.png', 'source' => 'keep.png'], 'one');
+        $gone = $storage->create_file_from_string($where + ['filename' => 'gone.png', 'source' => 'gone.png'], 'two');
+        $snapshot = store::capture((int)$page->cmid, 'edit', (int)$this->teacher->id);
+        $gone->delete();
+        $DB->set_field('page', 'content', 'Oops', ['id' => $page->id]);
+        $this->undo($snapshot);
+        $files = $DB->get_records_select(
+            'files',
+            "contextid = ? AND component = ? AND filename <> '.'",
+            [$where['contextid'], 'mod_page'],
+            'filename DESC',
+            'id, filename, source'
+        );
+        $this->assertSame(['keep.png', 'gone.png'], array_column($files, 'source'));
+        // A file that has not changed is not replaced.
+        $this->assertEquals($keep->get_id(), reset($files)->id);
+    }
+
     public function test_only_what_was_chosen_comes_back(): void {
         global $DB;
         $page = $this->getDataGenerator()->create_module('page', [
@@ -654,6 +679,11 @@ final class restorer_test extends \advanced_testcase {
         $this->undo($snapshot);
         $file = $storage->get_file($record['contextid'], 'mod_page', 'content', 0, '/', 'a.png');
         $this->assertSame('Tom Weber', $file->get_author());
+        // A deleted one belongs to the person who brings it back.
+        $file->delete();
+        $this->undo($snapshot);
+        $file = $storage->get_file($record['contextid'], 'mod_page', 'content', 0, '/', 'a.png');
+        $this->assertEquals([$this->teacher->id, null], [$file->get_userid(), $file->get_author()]);
     }
 
     public function test_what_is_gone_is_not_pointed_to(): void {

@@ -157,7 +157,12 @@ class quiz_structure {
                 $reason = $this->category_obstacle((int)($filter['filter']['category']['values'][0] ?? 0));
             } else {
                 $question = $this->question($slot);
-                $reason = !$question ? 'questiongone' : (question_has_capability_on($question->id, 'use') ? null : 'questionuse');
+                $reason = match (true) {
+                    !$question => 'questiongone',
+                    !\question_bank::is_qtype_installed($question->qtype) => 'questiontype',
+                    !question_has_capability_on($question->id, 'use') => 'questionuse',
+                    default => null,
+                };
             }
             if ($reason) {
                 return $reason;
@@ -186,12 +191,12 @@ class quiz_structure {
      * The question of a slot.
      *
      * @param array $slot
-     * @return stdClass|null id and name
+     * @return stdClass|null id, name and qtype
      */
     private function question(array $slot): ?stdClass {
         global $DB;
         return $DB->get_record_sql(
-            'SELECT q.id, q.name
+            'SELECT q.id, q.name, q.qtype
                FROM {question} q
                JOIN {question_versions} v ON v.questionid = q.id
               WHERE v.questionbankentryid = ? AND v.version = ?',

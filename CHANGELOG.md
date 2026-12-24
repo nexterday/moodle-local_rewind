@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.1
+Faults found with backups of real courses.
+
+- Sections and the place of activities come back in courses with subsections. Before, this was refused and nothing changed
+- A quiz with a question whose type is no longer installed: everything but the questions comes back. Before, the restore stopped
+  with a technical message and nothing changed
+- Files keep the note where they came from, without a warning in the log of the server, and files that have not changed are not
+  replaced
+- A deleted file that comes back belongs to the person who brought it back
+
 ## 0.9.0
 First public version, a pre-release.
 

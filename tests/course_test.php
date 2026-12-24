@@ -259,6 +259,26 @@ final class course_test extends \advanced_testcase {
         $this->assertFalse($restorer->restore($restorer->hash($after)), 'There is nothing left to do.');
     }
 
+    public function test_sections_beside_subsections(): void {
+        \core\plugininfo\mod::enable_plugin('subsection', 1);
+        $this->getDataGenerator()->create_module('subsection', ['course' => $this->course->id, 'name' => 'Part'], ['section' => 1]);
+        $page = $this->page('A', 1);
+        $before = course_state::read((int)$this->course->id);
+        $this->assertCount(1, array_filter(array_column($before, 'component')));
+        $version = course_state::try_capture((int)$this->course->id, 'edit', (int)$this->teacher->id);
+        $section = get_fast_modinfo($this->course)->get_section_info(3);
+        course_update_section($this->course, $section, ['name' => 'Oops']);
+        $second = get_fast_modinfo($this->course)->get_section_info(2);
+        delete_mod_from_section($page, get_fast_modinfo($this->course)->get_cm($page)->section);
+        course_add_cm_to_section($this->course, $page, $second->section);
+        move_section_to($this->course, 3, 1, true);
+        // Newer versions of Moodle have other functions for this.
+        $this->resetDebugging();
+        $restorer = new course_restorer($version);
+        $this->assertTrue($restorer->restore($restorer->hash(course_state::read((int)$this->course->id))));
+        $this->assertSame($before, course_state::read((int)$this->course->id));
+    }
+
     public function test_sections_need_the_right_to_move(): void {
         global $DB;
         $version = course_state::try_capture((int)$this->course->id, 'edit', 1);
@@ -381,6 +401,7 @@ final class course_test extends \advanced_testcase {
         $this->assertTrue($restorer->restore($restorer->hash(course_state::read((int)$this->course->id))));
         $file = $storage->get_file($record['contextid'], 'course', 'section', $section->id, '/', 'a.png');
         $this->assertSame('Tom', $file->get_author());
-        $this->assertTrue($storage->file_exists($record['contextid'], 'course', 'section', $section->id, '/', 'b.png'));
+        $file = $storage->get_file($record['contextid'], 'course', 'section', $section->id, '/', 'b.png');
+        $this->assertEquals($this->teacher->id, $file->get_userid());
     }
 }

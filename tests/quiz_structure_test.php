@@ -208,6 +208,21 @@ final class quiz_structure_test extends \advanced_testcase {
         $this->assertSame('Nile', $this->structure()->get_question_in_slot(1)->name);
     }
 
+    public function test_question_of_a_missing_type_keeps_the_questions(): void {
+        global $DB;
+        $snapshot = store::capture($this->quiz->cmid, 'edit');
+        $name = $DB->get_field('quiz', 'name', ['id' => $this->quiz->id]);
+        $this->spoil();
+        $DB->set_field('quiz', 'name', 'Oops', ['id' => $this->quiz->id]);
+        $DB->set_field('question', 'qtype', 'gone', ['id' => $this->questions[0]->id]);
+        $slots = $DB->get_records('quiz_slots', ['quizid' => $this->quiz->id]);
+        $restorer = new restorer($snapshot);
+        $plan = $restorer->restore($restorer->plan()->hash(), null, true);
+        $this->assertSame(['structure' => 'questiontype'], $plan->kept);
+        $this->assertSame($name, $DB->get_field('quiz', 'name', ['id' => $this->quiz->id]));
+        $this->assertEquals($slots, $DB->get_records('quiz_slots', ['quizid' => $this->quiz->id]));
+    }
+
     public function test_missing_question_and_missing_right(): void {
         global $DB;
         $snapshot = store::capture($this->quiz->cmid, 'edit');

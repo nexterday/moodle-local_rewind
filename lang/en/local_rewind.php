@@ -148,6 +148,7 @@ $string['kept_inuse'] = 'It was switched on after this version was saved and stu
 $string['kept_locked'] = 'Moodle does not allow you to change this here.';
 $string['kept_missing'] = 'What it pointed to has been deleted.';
 $string['kept_questiongone'] = 'A question of that time no longer exists.';
+$string['kept_questiontype'] = 'The type of a question of that time is not installed on this site.';
 $string['kept_questionuse'] = 'You may not use one of the questions of that time.';
 $string['kept_secret'] = 'Rewind does not keep passwords and keys. The present one stays.';
 $string['kept_structure'] = 'Students have begun attempts, so Moodle does not allow the questions, marks and the maximum grade to change.';
