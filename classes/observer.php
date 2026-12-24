@@ -38,17 +38,23 @@ class observer {
         if (restorer::$running) {
             return;
         }
-        try {
-            $before = store::latest($event->objectid);
-            $after = store::capture($event->objectid, 'edit', $event->userid);
-        } catch (\Throwable $e) {
-            // The activity is saved already. A missing snapshot must not look like a failed save.
-            debugging('Rewind could not record a snapshot: ' . $e->getMessage(), DEBUG_NORMAL, $e->getTrace());
-            return;
-        }
+        // The activity is saved already. A missing snapshot must not look like a failed save.
+        $before = store::latest($event->objectid);
+        $after = store::try_capture((int)$event->objectid, 'edit', (int)$event->userid);
         if ($before && $after && $before->id !== $after->id && !CLI_SCRIPT && !AJAX_SCRIPT && !WS_SERVER) {
-            $url = new \moodle_url('/local/rewind/view.php', ['id' => $before->id]);
+            $url = new \moodle_url('/local/rewind/history.php', ['cmid' => $event->objectid, 'id' => $before->id]);
             \core\notification::success(get_string('savedundo', 'local_rewind', $url->out()));
+        }
+    }
+
+    /**
+     * The questions, marks or sections of a quiz were changed.
+     *
+     * @param base $event
+     */
+    public static function structure(base $event): void {
+        if (!restorer::$running && $event->contextlevel == CONTEXT_MODULE) {
+            store::try_capture((int)$event->contextinstanceid, 'structure', (int)$event->userid);
         }
     }
 

@@ -18,6 +18,7 @@ namespace local_rewind;
 
 use local_rewind\local\form;
 use local_rewind\local\restorer;
+use local_rewind\local\selection;
 use local_rewind\local\store;
 use stdClass;
 
@@ -31,6 +32,8 @@ use stdClass;
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_rewind\local\adapter\assign::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_rewind\local\adapter\quiz::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(observer::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(selection::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_rewind\local\studentdata::class)]
 /**
  * Undo brings back what the teacher changed and leaves student data alone.
  *
@@ -48,6 +51,8 @@ use stdClass;
  * @covers     \local_rewind\local\adapter\assign
  * @covers     \local_rewind\local\adapter\quiz
  * @covers     \local_rewind\observer
+ * @covers     \local_rewind\local\selection
+ * @covers     \local_rewind\local\studentdata
  */
 final class restorer_test extends \advanced_testcase {
     /** @var string[] Every table with work or results of students in the three activities. */
@@ -182,7 +187,7 @@ final class restorer_test extends \advanced_testcase {
     private function undo(stdClass $snapshot): \local_rewind\local\plan {
         $this->setUser($this->teacher);
         $restorer = new restorer($snapshot);
-        return $restorer->restore($restorer->plan()->hash());
+        return $restorer->restore($restorer->plan()->hash(), null, true);
     }
 
     /**
@@ -438,7 +443,8 @@ final class restorer_test extends \advanced_testcase {
         $this->assertNotEquals($before['instance']['reviewmarks'], $changed['instance']['reviewmarks']);
 
         $plan = $this->undo(array_values(store::history($cmid))[1]);
-        $this->assertSame([], $plan->kept);
+        $this->assertSame(['instance.password' => 'secret'], $plan->kept);
+        $before['instance']['password'] = '';
         $this->assertEquals($before, $this->teacher_data($cmid));
         $this->assertEquals($students, $this->student_data());
     }
@@ -473,12 +479,142 @@ final class restorer_test extends \advanced_testcase {
         $quizobj->get_grade_calculator()->update_quiz_maximum_grade(60);
         $students = $this->student_data();
         $slots = $this->teacher_data($cmid)['slots'];
-        $plan = $this->undo(array_values(store::history($cmid))[1]);
+        // The change of the questions is a version of its own.
+        $plan = $this->undo(array_values(store::history($cmid))[2]);
         $this->assertSame(['structure' => 'structure'], $plan->kept);
         $quiz = $DB->get_record('quiz', []);
         $this->assertEquals(['Rivers', 60], [$quiz->name, $quiz->grade]);
         $this->assertEquals($slots, $this->teacher_data($cmid)['slots']);
         $this->assertEquals($students, $this->student_data());
+    }
+
+    public function test_only_what_was_chosen_comes_back(): void {
+        global $DB;
+        $page = $this->getDataGenerator()->create_module('page', [
+            'course' => $this->course->id, 'name' => 'Week 1', 'intro' => '<p>Intro</p>', 'contentformat' => FORMAT_HTML,
+            'content' => '<p>One</p><p>Two</p><p><img src="@@PLUGINFILE@@/a%20b.png" alt=""></p><p>Four</p>',
+        ]);
+        get_file_storage()->create_file_from_string([
+            'contextid' => \context_module::instance($page->cmid)->id, 'component' => 'mod_page', 'filearea' => 'content',
+            'itemid' => 0, 'filepath' => '/', 'filename' => 'a b.png',
+        ], 'old picture');
+        $this->edit($page->cmid, function (stdClass $data): void {
+            $data->name = 'Weak 1';
+            $data->page = [
+                'text' => '<p>1</p><p>Two</p><p>No picture</p><p>Four, new</p>', 'format' => FORMAT_HTML,
+                'itemid' => $this->draft('new.png', 'new picture'),
+            ];
+        });
+        $first = array_values(store::history($page->cmid))[1];
+        $restore = function (array $bundles, array $places) use ($first): \local_rewind\local\plan {
+            $restorer = new restorer($first);
+            return $restorer->restore($restorer->plan()->hash(), selection::from_form($bundles, $places));
+        };
+        $this->assertSame([], $restore([], ['instance.nothing#1', 'nonsense'])->changes);
+
+        $restore(['instance.name'], []);
+        $row = $DB->get_record('page', ['id' => $page->id]);
+        $this->assertSame(['Week 1', '<p>1</p>'], [$row->name, substr($row->content, 0, 8)]);
+
+        // One place with its picture. Everything else, and the new picture, stays.
+        $restore([], ['instance.content#2']);
+        $content = $DB->get_field('page', 'content', ['id' => $page->id]);
+        $this->assertSame(
+            '<p>1</p><p>Two</p><p><img src="@@PLUGINFILE@@/a%20b.png" alt=""></p><p>Four, new</p>',
+            $content
+        );
+        $context = \context_module::instance($page->cmid);
+        $files = get_file_storage()->get_area_files($context->id, 'mod_page', 'content', 0, 'filename', false);
+        $this->assertSame(['a b.png', 'new.png'], array_values(array_map(fn($file) => $file->get_filename(), $files)));
+    }
+
+    public function test_dates_in_the_wrong_order_are_refused(): void {
+        global $DB;
+        $assign = $this->getDataGenerator()->create_module('assign', [
+            'course' => $this->course->id, 'allowsubmissionsfromdate' => 1000, 'duedate' => 2000, 'cutoffdate' => 0,
+        ]);
+        $this->edit($assign->cmid, function (stdClass $data): void {
+            $data->allowsubmissionsfromdate = 5000;
+            $data->duedate = 6000;
+        });
+        $restorer = new restorer(array_values(store::history($assign->cmid))[1]);
+        $hash = $restorer->plan()->hash();
+        try {
+            $restorer->restore($hash, selection::from_form(['instance.duedate'], []));
+            $this->fail('The due date is before the start.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('wrongorder', $e->errorcode);
+        }
+        $restorer->restore($hash);
+        $this->assertEquals(2000, $DB->get_field('assign', 'duedate', ['id' => $assign->id]));
+    }
+
+    public function test_effects_on_students_need_consent(): void {
+        global $DB;
+        $cmid = $this->quiz_in_use();
+        $DB->set_field('quiz', 'timeclose', time() - HOURSECS);
+        $past = store::capture($cmid, 'edit');
+        $this->edit($cmid, fn(stdClass $data) => $data->timeclose = time() + DAYSECS);
+        $restorer = new restorer($past);
+        $plan = $restorer->plan();
+        $this->assertSame(['instance.timeclose' => 'attemptsend'], $plan->effects);
+        try {
+            $restorer->restore($plan->hash());
+            $this->fail('Open attempts would have ended without a warning.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('notaccepted', $e->errorcode);
+        }
+        $plan = $restorer->restore($plan->hash(), null, true);
+        $this->assertSame([3, true], $plan->checked['attempts']);
+        $this->assertStringContainsString('attempts: 3', $restorer->report($plan));
+    }
+
+    public function test_changed_student_work_rolls_everything_back(): void {
+        global $DB;
+        $cmid = $this->assignment_in_use();
+        $this->edit($cmid, fn(stdClass $data) => $data->name = 'Changed');
+        $first = array_values(store::history($cmid))[1];
+        // Something that runs during the save touches a submission.
+        \core\event\manager::phpunit_replace_observers([[
+            'eventname' => '\core\event\course_module_updated',
+            'callback' => self::class . '::touch_submission',
+        ]]);
+        try {
+            $this->undo($first);
+            $this->fail('Damaged student work was not noticed.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('studentdata', $e->errorcode);
+        }
+        // The first reset only clears the mark of the replacement, the one after the test loads the real observers again.
+        \core\event\manager::phpunit_reset();
+        $this->assertEquals('Changed', $DB->get_field('assign', 'name', []));
+        $this->assertFalse($DB->record_exists('assign_submission', ['timemodified' => 42]));
+    }
+
+    /**
+     * Damages the work of a student.
+     */
+    public static function touch_submission(): void {
+        global $DB;
+        $DB->set_field('assign_submission', 'timemodified', 42);
+    }
+
+    public function test_numbers_of_other_groups_stay_hidden(): void {
+        global $DB;
+        $cmid = $this->assignment_in_use();
+        $this->edit($cmid, fn(stdClass $data) => $data->name = 'Changed');
+        $cm = get_coursemodule_from_id('', $cmid);
+        $this->assertStringContainsString('2', local_rewind_form_notice($cm));
+        $DB->set_field('course_modules', 'groupmode', SEPARATEGROUPS, ['id' => $cmid]);
+        rebuild_course_cache((int)$this->course->id);
+        $role = $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        assign_capability('moodle/site:accessallgroups', CAP_PROHIBIT, $role, \context_course::instance($this->course->id));
+        $cm = get_coursemodule_from_id('', $cmid);
+        $this->assertStringNotContainsString('2', local_rewind_form_notice($cm));
+        $restorer = new restorer(store::latest($cmid));
+        $plan = $restorer->plan();
+        $plan->checked = ['submissions' => [2, true]];
+        $this->assertStringNotContainsString('2', $restorer->report($plan));
     }
 
     public function test_completion_rules_stay_when_students_have_data(): void {

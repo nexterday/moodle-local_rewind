@@ -47,6 +47,17 @@ class label {
     }
 
     /**
+     * Whether Rewind has a name of its own for a setting.
+     *
+     * @param string $key
+     * @return bool
+     */
+    public static function known(string $key): bool {
+        $name = preg_replace('/^(instance|cm|grade\.\d+)\./', '', $key);
+        return (bool)preg_match('/^(file|plugin)\./', $key) || get_string_manager()->string_exists("field_$name", 'local_rewind');
+    }
+
+    /**
      * Value of a setting as plain text.
      *
      * @param string $key

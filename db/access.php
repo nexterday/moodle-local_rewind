@@ -39,4 +39,10 @@ $capabilities = [
         'archetypes' => ['editingteacher' => CAP_ALLOW, 'manager' => CAP_ALLOW],
         'clonepermissionsfrom' => 'moodle/course:manageactivities',
     ],
+    'local/rewind:erase' => [
+        'riskbitmask' => RISK_DATALOSS,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_MODULE,
+        'archetypes' => ['manager' => CAP_ALLOW],
+    ],
 ];

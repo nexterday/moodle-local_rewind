@@ -1,0 +1,41 @@
+.rwd-goes,
+.rwd-returns {
+    border-radius: 0.2rem;
+    padding: 0 0.15rem;
+    color: var(--bs-body-color);
+}
+
+.rwd-goes {
+    background-color: var(--bs-danger-bg-subtle);
+    text-decoration: line-through;
+}
+
+.rwd-returns {
+    background-color: var(--bs-success-bg-subtle);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.rwd-place {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.rwd-preview {
+    max-height: 32rem;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+
+.rwd-preview img {
+    max-width: 100%;
+    height: auto;
+}
+
+.rwd-value {
+    overflow-wrap: anywhere;
+}
+
+.rwd-loading {
+    opacity: 0.6;
+}

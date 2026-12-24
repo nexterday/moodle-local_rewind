@@ -48,3 +48,17 @@ $observers = [
         'internal' => false,
     ],
 ];
+
+$quizevents = [
+    'quiz_grade_updated', 'quiz_repaginated', 'section_break_created', 'section_break_deleted', 'section_shuffle_updated',
+    'section_title_updated', 'slot_created', 'slot_deleted', 'slot_displaynumber_updated', 'slot_mark_updated', 'slot_moved',
+    'slot_requireprevious_updated', 'slot_version_updated', 'slot_filtercondition_updated', 'slot_grade_item_updated',
+    'quiz_grade_item_created', 'quiz_grade_item_updated', 'quiz_grade_item_deleted', 'quiz_grade_items_reordered',
+];
+foreach ($quizevents as $name) {
+    $observers[] = [
+        'eventname' => "\\mod_quiz\\event\\$name",
+        'callback' => '\local_rewind\observer::structure',
+        'internal' => false,
+    ];
+}

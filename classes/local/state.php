@@ -28,6 +28,9 @@ use stdClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class state {
+    /** @var int Format of the saved state, for later releases that have to read older versions. */
+    public const FORMAT = 1;
+
     /** @var string[] Columns of course_modules that a teacher controls in the activity settings. */
     private const CMCOLUMNS = [
         'idnumber', 'visible', 'visibleoncoursepage', 'groupmode', 'groupingid', 'completion', 'completiongradeitemnumber',
@@ -66,7 +69,14 @@ class state {
         foreach (self::files($cm, $adapter) as $key => $file) {
             $state["file.$key"] = $file->get_contenthash();
         }
-        return array_map(fn($value): ?string => $value === null ? null : (string)$value, $state);
+        $state = array_map(fn($value): ?string => $value === null ? null : (string)$value, $state);
+        foreach (array_filter(array_keys($state), [secrets::class, 'is_secret']) as $key) {
+            // Files can have any name.
+            if (!str_starts_with($key, 'file.')) {
+                $state[$key] = secrets::mark($state[$key]);
+            }
+        }
+        return $state;
     }
 
     /**

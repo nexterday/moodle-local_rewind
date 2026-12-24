@@ -59,12 +59,25 @@ class restorer {
         $this->then = json_decode($snapshot->state, true);
     }
 
+    /** @var form|null */
+    private ?form $form = null;
+
+    /**
+     * The settings form of the activity.
+     *
+     * @return form
+     */
+    public function form(): form {
+        return $this->form ??= new form($this->cm, $this->course, $this->current_data());
+    }
+
     /**
      * Works out what would change and what has to stay.
      *
+     * @param selection|null $selection what the teacher has chosen, null for everything
      * @return plan
      */
-    public function plan(): plan {
+    public function plan(?selection $selection = null): plan {
         $adapter = base::create($this->cm);
         $now = state::read($this->cm, $adapter);
         $different = state::differences($adapter, $now, $this->then);
@@ -82,8 +95,35 @@ class restorer {
                 $target[$key] = $now[$key];
             }
         }
-        $changes = array_values(array_diff($different, array_keys($kept)));
-        return new plan($now, $target, $changes, $kept, (bool)array_intersect($changes, $this->completion_keys($adapter)));
+        if ($selection && !$selection->all()) {
+            $target = $selection->apply($adapter, $now, $target);
+        }
+        $changes = array_values(array_diff(state::differences($adapter, $now, $target), array_keys($kept)));
+        return new plan(
+            $now,
+            $target,
+            $changes,
+            $kept,
+            (bool)array_intersect($changes, self::completion_keys($adapter)),
+            array_intersect_key($adapter->effects($now, $target), array_flip($changes)),
+            $this->problems($adapter, $target, $changes)
+        );
+    }
+
+    /**
+     * Dates that would be in the wrong order, because only one of them comes back.
+     *
+     * @param base $adapter
+     * @param array $target
+     * @param string[] $changes
+     * @return array[] pairs of state keys
+     */
+    private function problems(base $adapter, array $target, array $changes): array {
+        return array_values(array_filter($adapter->order(), function (array $pair) use ($target, $changes): bool {
+            [$first, $second] = [(int)($target[$pair[0]] ?? 0), (int)($target[$pair[1]] ?? 0)];
+            // If both come back, the teacher once saved them like this.
+            return $first && $second && $first > $second && count(array_intersect($pair, $changes)) === 1;
+        }));
     }
 
     /**
@@ -97,20 +137,21 @@ class restorer {
     private function guards(base $adapter, array $now, array $different): array {
         global $DB;
         $guards = $adapter->guards($now, $this->then);
-        $completionkeys = $this->completion_keys($adapter);
+        $completionkeys = self::completion_keys($adapter);
         // Unlocking completion makes Moodle delete all completion data and views of the activity.
         $where = ['coursemoduleid' => $this->cm->id];
         if ($DB->record_exists('course_modules_completion', $where) || $DB->record_exists('course_modules_viewed', $where)) {
             $guards += array_fill_keys($completionkeys, 'completion');
         }
-        foreach ((new form($this->cm, $this->course, $this->current_data()))->locked() as $name) {
+        foreach ($this->form()->locked() as $name) {
             foreach (["instance.$name", "cm.$name"] as $key) {
                 if (!in_array($key, $completionkeys, true)) {
                     $guards += [$key => 'locked'];
                 }
             }
         }
-        return $guards + $this->missing($different);
+        $secret = array_filter($different, fn(string $key): bool => !str_starts_with($key, 'file.') && secrets::is_secret($key));
+        return array_fill_keys($secret, 'secret') + $guards + $this->missing($different);
     }
 
     /**
@@ -142,7 +183,7 @@ class restorer {
      * @param base $adapter
      * @return string[]
      */
-    private function completion_keys(base $adapter): array {
+    public static function completion_keys(base $adapter): array {
         return array_merge(
             self::COMPLETION,
             array_map(fn(string $column): string => "instance.$column", $adapter->completion_columns())
@@ -166,18 +207,30 @@ class restorer {
      * Restores the snapshot, or changes nothing at all.
      *
      * @param string $expected hash of the state the user has seen
+     * @param selection|null $selection what the teacher has chosen, null for everything
+     * @param bool $accepted whether the teacher has agreed to the effects on students
      * @return plan what was done
      */
-    public function restore(string $expected): plan {
+    public function restore(string $expected, ?selection $selection = null, bool $accepted = false): plan {
         $lock = \core\lock\lock_config::get_lock_factory('local_rewind')->get_lock("cm{$this->cm->id}", 10);
         if (!$lock) {
             throw new moodle_exception('locktimeout');
         }
         self::$running = true;
         try {
-            $plan = $this->plan();
+            if (!base::create($this->cm)?->can_restore()) {
+                throw new moodle_exception('notsupported', 'local_rewind');
+            }
+            $plan = $this->plan($selection);
             if ($plan->hash() !== $expected) {
                 throw new moodle_exception('changedsince', 'local_rewind');
+            }
+            if ($plan->problems) {
+                $names = array_map([label::class, 'name'], $plan->problems[0]);
+                throw new moodle_exception('wrongorder', 'local_rewind', '', ['first' => $names[0], 'second' => $names[1]]);
+            }
+            if ($plan->effects && !$accepted) {
+                throw new moodle_exception('notaccepted', 'local_rewind');
             }
             if ($plan->changes) {
                 $this->apply($plan);
@@ -201,9 +254,14 @@ class restorer {
         $transaction = $DB->start_delegated_transaction();
         try {
             $adapter = base::create($this->cm);
+            $students = new studentdata($adapter, in_array('regrade', $plan->effects, true));
             update_moduleinfo(clone $this->cm, $this->form_data($plan, $adapter), $this->course);
             $adapter->finish($plan->target);
             $this->verify($plan);
+            if ($students->damaged()) {
+                throw new moodle_exception('studentdata', 'local_rewind');
+            }
+            $plan->checked = $students->summary();
             $transaction->allow_commit();
         } catch (\Throwable $e) {
             try {
@@ -234,6 +292,10 @@ class restorer {
         $data = $this->current_data();
         foreach ($plan->target as $key => $value) {
             [$group, $name] = explode('.', $key, 2) + [1 => ''];
+            if (secrets::is_secret($key)) {
+                // The form data already holds the present value.
+                continue;
+            }
             if ($group === 'instance' || $group === 'cm') {
                 $data->$name = $value;
             } else if ($group === 'grade') {
@@ -255,7 +317,7 @@ class restorer {
                 $areas[] = $match[1];
             }
         }
-        $drafts = store::drafts($this->snapshot, array_unique($areas));
+        $drafts = store::drafts($this->snapshot, array_unique($areas), $plan->target, state::files($this->cm, $adapter));
         $data->introeditor = [
             'text' => (string)$plan->target['instance.intro'],
             'format' => $plan->target['instance.introformat'],
@@ -264,6 +326,42 @@ class restorer {
         $adapter->prepare($data, $plan->target, $drafts);
         $data->completionunlocked = (int)$plan->completion;
         return $data;
+    }
+
+    /**
+     * Says what was checked in the data of students, in words.
+     *
+     * With separate groups a teacher does not learn how many people of other groups have worked.
+     *
+     * @param plan $plan after a restore
+     * @return string plain text
+     */
+    public function report(plan $plan): string {
+        if (!$plan->checked) {
+            return get_string('checkednothing', 'local_rewind');
+        }
+        if (!self::sees_everybody($this->cm)) {
+            return get_string('checkedgroups', 'local_rewind');
+        }
+        $names = array_intersect_key($plan->checked, array_flip(['submissions', 'attempts', 'grades', 'completion']));
+        $parts = [];
+        foreach ($names as $name => [$count]) {
+            $parts[] = get_string("checked_$name", 'local_rewind', $count);
+        }
+        $counted = array_filter($plan->checked, fn(array $item): bool => !$item[1]);
+        $text = $parts ? get_string('checked', 'local_rewind', implode(', ', $parts)) : get_string('checkedgroups', 'local_rewind');
+        return $text . ($counted ? ' ' . get_string('checkedcounted', 'local_rewind') : '');
+    }
+
+    /**
+     * Whether the present user may know about the students of all groups.
+     *
+     * @param stdClass $cm
+     * @return bool
+     */
+    public static function sees_everybody(stdClass $cm): bool {
+        return groups_get_activity_groupmode($cm) != SEPARATEGROUPS
+            || has_capability('moodle/site:accessallgroups', \context_module::instance($cm->id));
     }
 
     /**

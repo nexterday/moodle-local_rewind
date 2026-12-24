@@ -65,7 +65,9 @@ class form {
      * @return mixed
      */
     private function in_course(callable $callback): mixed {
-        global $COURSE;
+        global $COURSE, $PAGE;
+        // Without a page, for example in a task, the theme would be set up while the form is built and change the global course.
+        $PAGE->theme; // phpcs:ignore
         $previous = $COURSE;
         $COURSE = $this->course;
         try {
@@ -84,6 +86,53 @@ class form {
         $this->in_course(fn() => $this->form->definition_after_data());
         $frozen = array_filter($this->quickform->_elements, fn($element): bool => $element->isFrozen());
         return array_values(array_filter(array_map(fn($element): string => (string)$element->getName(), $frozen)));
+    }
+
+    /**
+     * What the form calls a setting.
+     *
+     * @param string $name
+     * @return string|null plain text
+     */
+    public function label(string $name): ?string {
+        if (!$this->quickform->elementExists($name)) {
+            return null;
+        }
+        $label = $this->quickform->getElement($name)->getLabel();
+        $label = trim(html_entity_decode(strip_tags((string)$label), ENT_QUOTES));
+        return $label === '' ? null : $label;
+    }
+
+    /**
+     * What the form calls a value.
+     *
+     * @param string $name
+     * @param string $value
+     * @return string|null plain text, null if the setting is not a menu, a box or a time
+     */
+    public function option(string $name, string $value): ?string {
+        if (!$this->quickform->elementExists($name)) {
+            return null;
+        }
+        $element = $this->quickform->getElement($name);
+        if ($element instanceof \HTML_QuickForm_select) {
+            foreach ($element->_options as $option) {
+                if ((string)($option['attr']['value'] ?? '') === $value) {
+                    return trim(html_entity_decode(strip_tags((string)$option['text']), ENT_QUOTES));
+                }
+            }
+            return null;
+        }
+        if ($element instanceof \HTML_QuickForm_checkbox) {
+            return get_string($value ? 'yes' : 'no');
+        }
+        if ($element instanceof \MoodleQuickForm_duration) {
+            return $value ? format_time((int)$value) : get_string('none');
+        }
+        if ($element instanceof \MoodleQuickForm_date_selector || $element instanceof \MoodleQuickForm_date_time_selector) {
+            return $value ? userdate((int)$value) : get_string('none');
+        }
+        return null;
     }
 
     /**

@@ -38,6 +38,11 @@ class page extends base {
     }
 
     #[\Override]
+    public function texts(): array {
+        return ['instance.content' => ['instance.contentformat', 'content']] + parent::texts();
+    }
+
+    #[\Override]
     public function prepare(stdClass $data, array $target, array $drafts): void {
         $data->page = [
             'text' => (string)$target['instance.content'],

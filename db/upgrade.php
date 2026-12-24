@@ -30,10 +30,48 @@
  * @return bool
  */
 function xmldb_local_rewind_upgrade($oldversion): bool {
+    global $DB;
     if ($oldversion < 2026122301) {
         // Snapshots stayed behind when a course was deleted.
         \local_rewind\local\store::delete_orphans();
         upgrade_plugin_savepoint(true, 2026122301, 'local', 'rewind');
+    }
+
+    if ($oldversion < 2026122400) {
+        $dbman = $DB->get_manager();
+        $file = __DIR__ . '/install.xml';
+        foreach (['local_rewind_course', 'local_rewind_checkpoint', 'local_rewind_checkpoint_item'] as $name) {
+            if (!$dbman->table_exists($name)) {
+                $dbman->install_one_table_from_xmldb_file($file, $name);
+            }
+        }
+        $table = new xmldb_table('local_rewind_snapshot');
+        $fields = [
+            new xmldb_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'cmid'),
+            new xmldb_field('changes', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'source'),
+            new xmldb_field('format', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '1', 'changes'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        $indexes = [
+            new xmldb_index('courseid-id', XMLDB_INDEX_NOTUNIQUE, ['courseid', 'id']),
+            new xmldb_index('userid', XMLDB_INDEX_NOTUNIQUE, ['userid']),
+        ];
+        foreach ($indexes as $index) {
+            if (!$dbman->index_exists($table, $index)) {
+                $dbman->add_index($table, $index);
+            }
+        }
+        $DB->execute('UPDATE {local_rewind_snapshot}
+                         SET courseid = COALESCE((SELECT cm.course
+                                                    FROM {course_modules} cm
+                                                   WHERE cm.id = {local_rewind_snapshot}.cmid), 0)');
+        // Earlier versions kept the passwords of quizzes.
+        \local_rewind\local\store::remove_secrets();
+        upgrade_plugin_savepoint(true, 2026122400, 'local', 'rewind');
     }
 
     return true;

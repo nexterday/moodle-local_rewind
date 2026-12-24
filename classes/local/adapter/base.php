@@ -49,19 +49,22 @@ abstract class base {
     }
 
     /**
-     * The adapter for a course module, or null if its type is not supported.
+     * The adapter for a course module, or null if its type is switched off.
      *
      * @param stdClass $cm course module record with modname
      * @return self|null
      */
     public static function create(stdClass $cm): ?self {
-        global $DB;
-        $class = __NAMESPACE__ . '\\' . $cm->modname;
-        if (!in_array($cm->modname, ['page', 'assign', 'quiz'], true)) {
-            return null;
-        }
-        $instance = $DB->get_record($cm->modname, ['id' => $cm->instance], '*', MUST_EXIST);
-        return new $class($cm, $instance, context_module::instance($cm->id));
+        return \local_rewind\local\registry::create($cm);
+    }
+
+    /**
+     * Whether versions can be restored. If not, Rewind only shows the history.
+     *
+     * @return bool
+     */
+    public function can_restore(): bool {
+        return true;
     }
 
     /**
@@ -98,6 +101,123 @@ abstract class base {
      */
     public function areas(): array {
         return ['intro' => ['mod_' . $this->cm->modname, 'intro', 0]];
+    }
+
+    /**
+     * Texts of the teacher, with their files.
+     *
+     * @return array[] state key of the text => [state key of its format, area key of its files]
+     */
+    public function texts(): array {
+        return ['instance.intro' => ['instance.introformat', 'intro']];
+    }
+
+    /**
+     * Groups settings that a teacher can only bring back together.
+     *
+     * @param string $key state key
+     * @return string state key that stands for the group
+     */
+    public function bundle(string $key): string {
+        return $key;
+    }
+
+    /**
+     * Pairs of dates that must be in this order if both are set.
+     *
+     * @return array[] pairs of state keys
+     */
+    public function order(): array {
+        return [];
+    }
+
+    /**
+     * Name of a setting, if the form of the activity does not have a good one.
+     *
+     * @param string $key state key
+     * @return string|null plain text
+     */
+    public function label(string $key): ?string {
+        return null;
+    }
+
+    /**
+     * Value of a setting in words, if the form of the activity does not have them.
+     *
+     * @param string $key state key
+     * @param string|null $value
+     * @return string|null plain text
+     */
+    public function describe(string $key, ?string $value): ?string {
+        return null;
+    }
+
+    /**
+     * Why a setting stays as it is.
+     *
+     * @param string $reason as returned by guards()
+     * @return string
+     */
+    public function reason(string $reason): string {
+        return get_string("kept_$reason", 'local_rewind');
+    }
+
+    /**
+     * What a restore would do to students right now, beyond the setting itself.
+     *
+     * @param array $now current state
+     * @param array $target state after the restore
+     * @return string[] state key => name of the effect
+     */
+    public function effects(array $now, array $target): array {
+        $hides = !empty($now['cm.visible']) && isset($target['cm.visible']) && !$target['cm.visible'];
+        return $hides ? ['cm.visible' => 'hides'] : [];
+    }
+
+    /**
+     * An effect in words.
+     *
+     * @param string $effect as returned by effects()
+     * @return string
+     */
+    public function effect(string $effect): string {
+        return get_string("effect_$effect", 'local_rewind');
+    }
+
+    /**
+     * Where work and results of students are kept. A restore must not change any row that exists there.
+     *
+     * Each source has "from" with the table as t, "where" and "params". Columns in "ignore" may always change, those in "derived"
+     * only if effects() contains "regrade".
+     *
+     * @return array[] name => source
+     */
+    public function student_sources(): array {
+        return [
+            'grades' => [
+                'from' => '{grade_grades} t JOIN {grade_items} i ON i.id = t.itemid',
+                'where' => "i.itemtype = 'mod' AND i.itemmodule = :modname AND i.iteminstance = :instance AND i.courseid = :course",
+                'params' => ['modname' => $this->cm->modname, 'instance' => $this->cm->instance, 'course' => $this->cm->course],
+                'ignore' => ['aggregationstatus', 'aggregationweight'],
+                'derived' => ['rawgrade', 'finalgrade', 'timecreated', 'timemodified', 'usermodified'],
+            ],
+            'completion' => [
+                'from' => '{course_modules_completion} t', 'where' => 't.coursemoduleid = :cmid',
+                'params' => ['cmid' => $this->cm->id],
+            ],
+            'views' => [
+                'from' => '{course_modules_viewed} t', 'where' => 't.coursemoduleid = :cmid', 'params' => ['cmid' => $this->cm->id],
+            ],
+        ];
+    }
+
+    /**
+     * Number of pieces of work students have handed in or begun.
+     *
+     * @return int
+     */
+    public function work(): int {
+        return 0;
     }
 
     /**

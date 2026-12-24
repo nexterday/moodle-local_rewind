@@ -16,6 +16,7 @@
 
 namespace local_rewind\local\adapter;
 
+use local_rewind\local\secrets;
 use stdClass;
 
 /**
@@ -39,6 +40,9 @@ class assign extends base {
         $plugins = [];
         $rows = $DB->get_records('assign_plugin_config', ['assignment' => $this->instance->id], 'subtype, plugin, name');
         foreach ($rows as $row) {
+            if (secrets::is_secret($row->name)) {
+                continue;
+            }
             $plugins["plugin.{$row->subtype}_{$row->plugin}"][$row->name] = (string)$row->value;
         }
         // The options of a type that is switched off have no effect.
@@ -52,6 +56,71 @@ class assign extends base {
             'introattachment' => ['mod_assign', 'introattachment', 0],
             'activityattachment' => ['mod_assign', 'activityattachment', 0],
         ];
+    }
+
+    #[\Override]
+    public function texts(): array {
+        return parent::texts() + ['instance.activity' => ['instance.activityformat', 'activityattachment']];
+    }
+
+    #[\Override]
+    public function order(): array {
+        return [
+            ['instance.allowsubmissionsfromdate', 'instance.duedate'],
+            ['instance.allowsubmissionsfromdate', 'instance.cutoffdate'],
+            ['instance.duedate', 'instance.cutoffdate'],
+            ['instance.duedate', 'instance.gradingduedate'],
+        ];
+    }
+
+    #[\Override]
+    public function describe(string $key, ?string $value): ?string {
+        if (!str_starts_with($key, 'plugin.')) {
+            return null;
+        }
+        if ($value === null) {
+            return get_string('no');
+        }
+        $config = array_diff_key(json_decode($value, true), ['enabled' => 1]);
+        $options = array_map(fn(string $name): string => "$name: {$config[$name]}", array_keys($config));
+        return get_string('yes') . ($options ? ' (' . shorten_text(implode(', ', $options), 200) . ')' : '');
+    }
+
+    #[\Override]
+    public function student_sources(): array {
+        $id = ['id' => $this->instance->id];
+        $sources = [
+            'submissions' => ['from' => '{assign_submission} t', 'where' => 't.assignment = :id', 'params' => $id],
+            'marking' => ['from' => '{assign_grades} t', 'where' => 't.assignment = :id', 'params' => $id],
+            'flags' => ['from' => '{assign_user_flags} t', 'where' => 't.assignment = :id', 'params' => $id],
+            'identities' => ['from' => '{assign_user_mapping} t', 'where' => 't.assignment = :id', 'params' => $id],
+            'overrides' => ['from' => '{assign_overrides} t', 'where' => 't.assignid = :id', 'params' => $id],
+            'comments' => [
+                'from' => '{comments} t', 'where' => 't.contextid = :context', 'params' => ['context' => $this->context->id],
+            ],
+            'files' => [
+                'from' => '{files} t',
+                'where' => "t.contextid = :context
+                            AND (t.component LIKE 'assignsubmission%' OR t.component LIKE 'assignfeedback%')",
+                'params' => ['context' => $this->context->id],
+            ],
+        ];
+        // Tables of the types that come with Moodle.
+        $tables = ['assignsubmission_onlinetext', 'assignsubmission_file', 'assignfeedback_comments', 'assignfeedback_file'];
+        foreach ($tables as $table) {
+            $sources[$table] = ['from' => "{{$table}} t", 'where' => 't.assignment = :id', 'params' => $id];
+        }
+        return $sources + parent::student_sources();
+    }
+
+    #[\Override]
+    public function work(): int {
+        global $DB;
+        return $DB->count_records_select(
+            'assign_submission',
+            "assignment = ? AND latest = 1 AND status <> 'new'",
+            [$this->instance->id]
+        );
     }
 
     #[\Override]
@@ -156,7 +225,7 @@ class assign extends base {
             }
             $where = ['assignment' => $this->instance->id, 'subtype' => $plugin->get_subtype(), 'plugin' => $plugin->get_type()];
             foreach ($DB->get_records('assign_plugin_config', $where, '', 'id, name') as $row) {
-                if (!array_key_exists($row->name, $config)) {
+                if (!array_key_exists($row->name, $config) && !secrets::is_secret($row->name)) {
                     $DB->delete_records('assign_plugin_config', ['id' => $row->id]);
                 }
             }

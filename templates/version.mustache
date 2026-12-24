@@ -1,0 +1,123 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rewind/version
+
+    One version of an activity: what would change, and how it looked.
+
+    Example context (json):
+    {
+        "id": 1, "title": "Tuesday, Tom Teacher", "nowtitle": "Now", "canrestore": true, "action": "#", "sesskey": "a", "expected": "b",
+        "anybundles": true, "anyeffects": false, "anykept": true, "kept": [{"name": "Maximum grade", "reason": "There are grades."}],
+        "bundles": [{"bundle": "instance.name", "name": "Name", "selectable": true, "anyrows": true, "toolong": false,
+            "rows": [{"name": "Name", "now": "Weak 1", "then": "Week 1"}],
+            "places": [{"id": "instance.intro#1", "selectable": true, "parts": [{"text": "old", "goes": true, "returns": false}]}],
+            "effects": []}],
+        "anypreviews": true, "previews": [{"name": "Description", "html": "<p>Water</p>"}], "watchonly": false, "eraseurl": ""
+    }
+}}
+<h3 class="h4">{{title}}</h3>
+{{#watchonly}}<div class="alert alert-info">{{#str}}notsupported, local_rewind{{/str}}</div>{{/watchonly}}
+<form method="post" action="{{action}}" class="mb-4">
+    <input type="hidden" name="id" value="{{id}}">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="expected" value="{{expected}}">
+    <h4 class="h5">{{#str}}whatchanges, local_rewind{{/str}}</h4>
+    {{^anybundles}}<p>{{#str}}nochanges, local_rewind{{/str}}</p>{{/anybundles}}
+    {{#anybundles}}
+    <p>
+        <del class="rwd-goes">{{nowtitle}}</del>
+        <ins class="rwd-returns">{{title}}</ins>
+    </p>
+    {{#canrestore}}
+    <p>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-rwd-action="all">{{#str}}selectall{{/str}}</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-rwd-action="none">{{#str}}deselectall{{/str}}</button>
+    </p>
+    {{/canrestore}}
+    {{/anybundles}}
+    {{#bundles}}
+    <div class="card mb-2" data-rwd-bundle="{{bundle}}">
+        <div class="card-body p-3">
+            {{#selectable}}
+            <label class="fw-bold d-block mb-2 py-1">
+                <input type="checkbox" class="form-check-input me-1" name="bundles[]" value="{{bundle}}" checked>
+                {{name}}
+            </label>
+            {{/selectable}}
+            {{^selectable}}<p class="fw-bold mb-2">{{name}}</p>{{/selectable}}
+            {{#effects}}<div class="alert alert-warning p-2">{{.}}</div>{{/effects}}
+            {{#toolong}}<p>{{#str}}toolong, local_rewind{{/str}}</p>{{/toolong}}
+            {{#places}}
+            <div class="border-start ps-3 mb-2">
+                {{#selectable}}
+                <label class="d-block py-1">
+                    <input type="checkbox" class="form-check-input me-1" name="places[]" value="{{id}}" checked>
+                    {{#str}}thisplace, local_rewind{{/str}}
+                </label>
+                {{/selectable}}
+                <div class="rwd-place">{{#parts}}{{#goes}}<del class="rwd-goes">{{text}}</del>{{/goes}}{{#returns}}<ins class="rwd-returns">{{text}}</ins>{{/returns}}{{^goes}}{{^returns}}{{text}}{{/returns}}{{/goes}}{{/parts}}</div>
+            </div>
+            {{/places}}
+            {{#anyrows}}
+            <ul class="list-unstyled mb-0">
+                {{#rows}}
+                <li class="rwd-value">
+                    <span class="text-body-secondary">{{name}}:</span>
+                    <del class="rwd-goes">{{now}}</del>
+                    <ins class="rwd-returns">{{then}}</ins>
+                </li>
+                {{/rows}}
+            </ul>
+            {{/anyrows}}
+        </div>
+    </div>
+    {{/bundles}}
+    {{#anykept}}
+    <div class="alert alert-secondary">
+        <p class="fw-bold">{{#str}}keptheading, local_rewind{{/str}}</p>
+        <ul class="mb-0">
+            {{#kept}}<li><strong>{{name}}:</strong> {{reason}}</li>{{/kept}}
+        </ul>
+    </div>
+    {{/anykept}}
+    {{#canrestore}}
+    {{#anyeffects}}
+    <label class="d-block py-2">
+        <input type="checkbox" class="form-check-input me-1" name="accepted" value="1">
+        {{#str}}accept, local_rewind{{/str}}
+    </label>
+    {{/anyeffects}}
+    <button type="submit" class="btn btn-primary">{{#str}}restore, local_rewind{{/str}}</button>
+    <span class="text-body-secondary">{{#str}}restorepromise, local_rewind{{/str}}</span>
+    {{/canrestore}}
+</form>
+{{#anypreviews}}
+<h4 class="h5">{{#str}}preview, local_rewind{{/str}}</h4>
+{{#previews}}
+<div class="card mb-3">
+    <div class="card-header">{{name}}</div>
+    <div class="card-body rwd-preview" tabindex="0" role="region" aria-label="{{name}}">{{{html}}}</div>
+</div>
+{{/previews}}
+{{/anypreviews}}
+{{#eraseurl}}
+<p>
+    <a class="d-inline-block py-1 me-3" href="{{eraseurl}}">{{#str}}erasethis, local_rewind{{/str}}</a>
+    <a class="d-inline-block py-1" href="{{eraseearlierurl}}">{{#str}}eraseearlier, local_rewind{{/str}}</a>
+</p>
+{{/eraseurl}}

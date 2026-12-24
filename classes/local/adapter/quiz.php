@@ -104,6 +104,117 @@ class quiz extends base {
     }
 
     #[\Override]
+    public function bundle(string $key): string {
+        return match (true) {
+            str_starts_with($key, 'file.feedback/') => 'feedback',
+            str_starts_with($key, 'instance.review') => 'instance.review',
+            default => $key,
+        };
+    }
+
+    #[\Override]
+    public function order(): array {
+        return [
+            ['instance.timeopen', 'instance.timeclose'],
+            ['instance.timeopen', 'instance.duedate'],
+            ['instance.duedate', 'instance.timeclose'],
+        ];
+    }
+
+    #[\Override]
+    public function label(string $key): ?string {
+        $names = [
+            'instance.review' => 'reviewoptionsheading', 'instance.reviewattempt' => 'theattempt',
+            'instance.reviewoverallfeedback' => 'reviewoverallfeedback',
+        ];
+        $question = [
+            'instance.reviewcorrectness' => 'whethercorrect', 'instance.reviewmaxmarks' => 'maxmarks',
+            'instance.reviewmarks' => 'marks', 'instance.reviewspecificfeedback' => 'specificfeedback',
+            'instance.reviewgeneralfeedback' => 'generalfeedback', 'instance.reviewrightanswer' => 'rightanswer',
+        ];
+        if (isset($names[$key])) {
+            return get_string($names[$key], 'quiz');
+        }
+        return isset($question[$key]) ? get_string($question[$key], 'question') : null;
+    }
+
+    #[\Override]
+    public function describe(string $key, ?string $value): ?string {
+        if (str_starts_with($key, 'instance.review')) {
+            $times = [
+                'reviewduring' => 0x10000, 'reviewimmediately' => 0x01000, 'reviewopen' => 0x00100, 'reviewclosed' => 0x00010,
+            ];
+            $on = array_filter($times, fn(int $bit): bool => (bool)((int)$value & $bit));
+            $words = array_map(fn(string $id): string => get_string($id, 'quiz'), array_keys($on));
+            return implode('; ', $words) ?: get_string('never');
+        }
+        if ($key === 'feedback') {
+            return implode(' | ', array_map(
+                fn(array $row): string => format_float(100 * (float)$row['from'], 2, true, true) . '%: '
+                    . shorten_text(trim(html_to_text($row['text'], 0, false)), 80),
+                json_decode((string)$value, true) ?: []
+            )) ?: get_string('empty', 'local_rewind');
+        }
+        return null;
+    }
+
+    #[\Override]
+    public function effects(array $now, array $target): array {
+        global $DB;
+        $effects = parent::effects($now, $target);
+        $differs = fn(string $key): bool => ($now[$key] ?? null) !== ($target[$key] ?? null);
+        $open = "quiz = ? AND preview = 0 AND state IN ('inprogress', 'overdue')";
+        if (
+            ($differs('instance.timeclose') || $differs('instance.timelimit'))
+            && $DB->record_exists_select('quiz_attempts', $open, [$this->instance->id])
+        ) {
+            $close = (int)($target['instance.timeclose'] ?? 0);
+            if ($differs('instance.timeclose')) {
+                $effects['instance.timeclose'] = $close && $close <= time() ? 'attemptsend' : 'attemptstime';
+            }
+            if ($differs('instance.timelimit')) {
+                $effects['instance.timelimit'] = 'attemptstime';
+            }
+        }
+        if ($differs('instance.grademethod') && $DB->record_exists('quiz_grades', ['quiz' => $this->instance->id])) {
+            $effects['instance.grademethod'] = 'regrade';
+        }
+        return $effects;
+    }
+
+    #[\Override]
+    public function student_sources(): array {
+        $id = ['id' => $this->instance->id];
+        $attempts = '{quiz_attempts} a ON a.uniqueid';
+        return [
+            'attempts' => [
+                // Moodle deletes the previews of teachers whenever a quiz is saved, and plans anew when it looks at open attempts.
+                'from' => '{quiz_attempts} t', 'where' => 't.quiz = :id AND t.preview = 0', 'params' => $id,
+                'ignore' => ['timecheckstate'],
+            ],
+            'answers' => [
+                'from' => "{question_attempts} t JOIN $attempts = t.questionusageid",
+                'where' => 'a.quiz = :id AND a.preview = 0', 'params' => $id,
+            ],
+            'answersteps' => [
+                'from' => "{question_attempt_steps} t JOIN {question_attempts} q ON q.id = t.questionattemptid
+                           JOIN $attempts = q.questionusageid",
+                'where' => 'a.quiz = :id AND a.preview = 0', 'params' => $id,
+            ],
+            'quizgrades' => [
+                'from' => '{quiz_grades} t', 'where' => 't.quiz = :id', 'params' => $id, 'derived' => ['grade', 'timemodified'],
+            ],
+            'overrides' => ['from' => '{quiz_overrides} t', 'where' => 't.quiz = :id', 'params' => $id],
+        ] + parent::student_sources();
+    }
+
+    #[\Override]
+    public function work(): int {
+        global $DB;
+        return $DB->count_records('quiz_attempts', ['quiz' => $this->instance->id, 'preview' => 0]);
+    }
+
+    #[\Override]
     public function completion_columns(): array {
         return ['completionattemptsexhausted', 'completionminattempts'];
     }
@@ -129,7 +240,7 @@ class quiz extends base {
     #[\Override]
     public function prepare(stdClass $data, array $target, array $drafts): void {
         $data->grade = $this->instance->grade + 0;
-        $data->quizpassword = (string)$target['instance.password'];
+        $data->quizpassword = (string)$this->instance->password;
         $data->feedbacktext = [];
         $data->feedbackboundaries = [];
         foreach (json_decode($target['feedback'], true) as $index => $row) {

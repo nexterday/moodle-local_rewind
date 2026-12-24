@@ -25,6 +25,9 @@ namespace local_rewind\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class plan {
+    /** @var array[] After a restore: what was checked in the data of students, as from studentdata::summary(). */
+    public array $checked = [];
+
     /**
      * Constructor.
      *
@@ -33,6 +36,8 @@ class plan {
      * @param string[] $changes keys that change
      * @param string[] $kept key => reason, for settings that differ but must stay
      * @param bool $completion whether the completion rules change
+     * @param string[] $effects effects on students right now: state key => name of the effect
+     * @param array[] $problems pairs of state keys with dates in the wrong order
      */
     public function __construct(
         /** @var array current state */
@@ -45,6 +50,10 @@ class plan {
         public readonly array $kept,
         /** @var bool whether the completion rules change */
         public readonly bool $completion,
+        /** @var string[] state key => name of the effect */
+        public readonly array $effects = [],
+        /** @var array[] pairs of state keys with dates in the wrong order */
+        public readonly array $problems = [],
     ) {
     }
 

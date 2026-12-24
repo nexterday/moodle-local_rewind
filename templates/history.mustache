@@ -17,23 +17,58 @@
 {{!
     @template local_rewind/history
 
+    Slider and list of the versions of an activity.
+
     Example context (json):
     {
-        "any": true,
-        "snapshots": [
-            {"time": "Monday, 1 June 2026, 10:00 AM", "what": "Saved", "who": "Tom Teacher", "latest": false, "url": "#"}
-        ]
+        "cmid": 5, "page": 0, "several": true, "last": 1, "position": 0, "with": 0, "json": "[]",
+        "baseurl": "https://example.com/local/rewind/history.php?cmid=5",
+        "versions": [{"id": 1, "title": "Tuesday, Tom Teacher", "time": "Tuesday", "what": "Saved", "who": "Tom Teacher",
+            "changes": 2, "chosen": true, "compared": false, "url": "#"}],
+        "version": {"title": "Tuesday, Tom Teacher", "nowtitle": "Now", "anybundles": false, "action": "https://example.com/"}
     }
 }}
-{{#any}}
-<ul class="list-group">
-    {{#snapshots}}
-    <li class="list-group-item d-flex justify-content-between align-items-center">
-        <span><strong>{{time}}</strong> {{what}} <span class="text-body-secondary">{{who}}</span></span>
-        {{#latest}}<span>{{#str}}now, local_rewind{{/str}}</span>{{/latest}}
-        {{^latest}}<a href="{{url}}">{{#str}}compare, local_rewind{{/str}}</a>{{/latest}}
-    </li>
-    {{/snapshots}}
-</ul>
-{{/any}}
-{{^any}}<p>{{#str}}nohistory, local_rewind{{/str}}</p>{{/any}}
+<div data-rwd-region="history" data-rwd-with="{{with}}" data-rwd-versions="{{json}}">
+    {{#several}}
+    <div class="mb-3">
+        <label for="rwd-slider" class="form-label">{{#str}}slider, local_rewind{{/str}}</label>
+        <input type="range" class="form-range" id="rwd-slider" data-rwd-region="slider" min="0" max="{{last}}" step="1"
+            value="{{position}}" autocomplete="off" aria-valuetext="{{version.title}}">
+        <p class="fw-bold" data-rwd-region="position" aria-live="polite">{{version.title}}</p>
+    </div>
+    {{/several}}
+    <div class="row">
+        <div class="col-lg-4 order-lg-2 mb-3">
+            <h3 class="h5">{{#str}}allversions, local_rewind{{/str}}</h3>
+            <div class="list-group mb-3">
+                {{#versions}}
+                <a class="list-group-item list-group-item-action{{#chosen}} active{{/chosen}}" href="{{url}}"
+                    data-rwd-version="{{id}}"{{#chosen}} aria-current="true"{{/chosen}}>
+                    <strong>{{time}}</strong><br>
+                    {{what}}{{#who}}, {{who}}{{/who}}{{#changes}} ({{#str}}changescount, local_rewind, {{changes}}{{/str}}){{/changes}}
+                </a>
+                {{/versions}}
+            </div>
+            {{#several}}
+            <form method="get" action="{{baseurl}}">
+                <input type="hidden" name="cmid" value="{{cmid}}">
+                <input type="hidden" name="page" value="{{page}}">
+                <h3 class="h5">{{#str}}comparetwo, local_rewind{{/str}}</h3>
+                <label for="rwd-first" class="form-label">{{#str}}versionword, local_rewind{{/str}}</label>
+                <select class="form-select mb-2" id="rwd-first" name="id">
+                    {{#versions}}<option value="{{id}}"{{#chosen}} selected{{/chosen}}>{{title}}</option>{{/versions}}
+                </select>
+                <label for="rwd-second" class="form-label">{{#str}}comparewith, local_rewind{{/str}}</label>
+                <select class="form-select mb-2" id="rwd-second" name="with">
+                    <option value="0">{{#str}}now, local_rewind{{/str}}</option>
+                    {{#versions}}<option value="{{id}}"{{#compared}} selected{{/compared}}>{{title}}</option>{{/versions}}
+                </select>
+                <button type="submit" class="btn btn-secondary">{{#str}}compare, local_rewind{{/str}}</button>
+            </form>
+            {{/several}}
+        </div>
+        <div class="col-lg-8 order-lg-1" data-rwd-region="version">
+            {{#version}}{{> local_rewind/version}}{{/version}}
+        </div>
+    </div>
+</div>

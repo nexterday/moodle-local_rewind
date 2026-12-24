@@ -28,13 +28,16 @@ use stdClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class store {
+    /** @var int Changes of quiz questions by one person within this time become one version. */
+    private const MERGESECONDS = 600;
+
     /**
      * Saves the current state of an activity, unless the newest snapshot already holds it.
      *
      * @param int $cmid
      * @param string $source baseline, edit or restore
      * @param int $userid 0 if nobody knows who made the change
-     * @return stdClass|null the snapshot, or null if the activity type is not supported
+     * @return stdClass|null the snapshot, or null if the activity type is not recorded
      */
     public static function capture(int $cmid, string $source, int $userid = 0): ?stdClass {
         global $DB;
@@ -49,11 +52,18 @@ class store {
         if ($latest && $latest->statehash === $hash) {
             return $latest;
         }
+        $changes = $latest ? count(state::differences($adapter, json_decode($latest->state, true), $state)) : 0;
         $transaction = $DB->start_delegated_transaction();
+        if ($latest && self::continues($latest, $source, $userid)) {
+            self::erase((int)$latest->id);
+        }
         $id = $DB->insert_record('local_rewind_snapshot', [
             'cmid' => $cmid,
+            'courseid' => $cm->course,
             'userid' => $userid,
             'source' => $source,
+            'changes' => $changes,
+            'format' => state::FORMAT,
             'statehash' => $hash,
             'state' => json_encode($state),
             'timecreated' => \core\di::get(\core\clock::class)->time(),
@@ -70,6 +80,95 @@ class store {
         }
         $transaction->allow_commit();
         return self::get($id);
+    }
+
+    /**
+     * Whether a change of quiz questions belongs to the one before. Somebody who adds ten questions makes one version, not ten.
+     *
+     * @param stdClass $latest
+     * @param string $source
+     * @param int $userid
+     * @return bool
+     */
+    private static function continues(stdClass $latest, string $source, int $userid): bool {
+        global $DB;
+        return $source === 'structure' && $latest->source === 'structure' && (int)$latest->userid === $userid
+            && $latest->timecreated > \core\di::get(\core\clock::class)->time() - self::MERGESECONDS
+            && !$DB->record_exists('local_rewind_checkpoint_item', ['snapshotid' => $latest->id]);
+    }
+
+    /**
+     * Saves the current state, but never lets a failure reach the caller. Failures are counted for the administrator.
+     *
+     * @param int $cmid
+     * @param string $source
+     * @param int $userid
+     * @return stdClass|null
+     */
+    public static function try_capture(int $cmid, string $source, int $userid = 0): ?stdClass {
+        try {
+            return self::capture($cmid, $source, $userid);
+        } catch (\Throwable $e) {
+            set_config('failures', (int)get_config('local_rewind', 'failures') + 1, 'local_rewind');
+            set_config('lastfailure', time() . " $cmid " . get_class($e), 'local_rewind');
+            debugging('Rewind could not record a version: ' . $e->getMessage(), DEBUG_NORMAL, $e->getTrace());
+            return null;
+        }
+    }
+
+    /**
+     * Removes one snapshot with its files.
+     *
+     * @param int $id
+     */
+    public static function erase(int $id): void {
+        global $DB;
+        $snapshot = $DB->get_record('local_rewind_snapshot', ['id' => $id], 'id, cmid');
+        if (!$snapshot) {
+            return;
+        }
+        $context = \context_module::instance($snapshot->cmid, IGNORE_MISSING);
+        if ($context) {
+            get_file_storage()->delete_area_files($context->id, 'local_rewind', 'snapshot', $id);
+        }
+        $DB->delete_records('local_rewind_checkpoint_item', ['snapshotid' => $id]);
+        $DB->delete_records('local_rewind_snapshot', ['id' => $id]);
+    }
+
+    /**
+     * A snapshot and all earlier ones of the same activity.
+     *
+     * @param stdClass $snapshot
+     * @return int[] ids
+     */
+    public static function up_to(stdClass $snapshot): array {
+        global $DB;
+        $select = 'cmid = ? AND id <= ?';
+        $ids = $DB->get_fieldset_select('local_rewind_snapshot', 'id', $select, [$snapshot->cmid, $snapshot->id]);
+        return array_map('intval', $ids);
+    }
+
+    /**
+     * Replaces passwords in snapshots of earlier releases by marks.
+     */
+    public static function remove_secrets(): void {
+        global $DB;
+        $snapshots = $DB->get_recordset('local_rewind_snapshot', null, 'id', 'id, state');
+        foreach ($snapshots as $snapshot) {
+            $state = json_decode($snapshot->state, true);
+            $clean = $state;
+            foreach ($state as $key => $value) {
+                if (!str_starts_with($key, 'file.') && secrets::is_secret($key) && !str_starts_with((string)$value, 'mark:')) {
+                    $clean[$key] = secrets::mark($value);
+                }
+            }
+            if ($clean !== $state) {
+                $DB->update_record('local_rewind_snapshot', [
+                    'id' => $snapshot->id, 'state' => json_encode($clean), 'statehash' => state::hash($clean),
+                ]);
+            }
+        }
+        $snapshots->close();
     }
 
     /**
@@ -106,22 +205,67 @@ class store {
     }
 
     /**
-     * Copies the files of a snapshot into new draft areas of the current user.
+     * The version to compare with.
+     *
+     * @param stdClass $snapshot
+     * @param int $id 0 for the activity as it is now
+     * @return stdClass|null
+     */
+    public static function other(stdClass $snapshot, int $id): ?stdClass {
+        if (!$id) {
+            return null;
+        }
+        $other = self::get($id);
+        if ($other->cmid != $snapshot->cmid) {
+            throw new \moodle_exception('invalidrecord', 'error', '', 'local_rewind_snapshot');
+        }
+        return $other;
+    }
+
+    /**
+     * The state that the newest restore has replaced.
+     *
+     * @param int $cmid
+     * @return stdClass|null
+     */
+    public static function before_restore(int $cmid): ?stdClass {
+        [$latest, $before] = array_values(self::history($cmid, 2)) + [null, null];
+        return $latest && $latest->source === 'restore' ? $before : null;
+    }
+
+    /**
+     * Puts the files of the target state into new draft areas of the current user.
      *
      * @param stdClass $snapshot
      * @param string[] $areakeys
+     * @param array $target target state
+     * @param \stored_file[] $current files the activity has now, as from state::files()
      * @return int[] area key => draft item id
      */
-    public static function drafts(stdClass $snapshot, array $areakeys): array {
+    public static function drafts(stdClass $snapshot, array $areakeys, array $target, array $current): array {
         global $USER;
         $storage = get_file_storage();
         $contextid = \context_module::instance($snapshot->cmid)->id;
-        $files = $storage->get_area_files($contextid, 'local_rewind', 'snapshot', $snapshot->id, 'filepath, filename', false);
+        $saved = [];
+        $stored = $storage->get_area_files($contextid, 'local_rewind', 'snapshot', $snapshot->id, 'filepath, filename', false);
+        foreach ($stored as $file) {
+            $saved[ltrim($file->get_filepath(), '/') . $file->get_filename()] = $file;
+        }
+        $files = [];
+        foreach ($target as $key => $hash) {
+            $path = str_starts_with($key, 'file.') ? substr($key, strlen('file.')) : null;
+            foreach ($path === null ? [] : [$saved[$path] ?? null, $current[$path] ?? null] as $file) {
+                if ($file?->get_contenthash() === $hash) {
+                    $files["/$path"] = $file;
+                    break;
+                }
+            }
+        }
         $drafts = [];
         foreach ($areakeys as $key) {
             $drafts[$key] = file_get_unused_draft_itemid();
-            foreach ($files as $file) {
-                if (!str_starts_with($file->get_filepath(), "/$key/")) {
+            foreach ($files as $path => $file) {
+                if (!str_starts_with($path, "/$key/")) {
                     continue;
                 }
                 $storage->create_file_from_storedfile([
@@ -129,7 +273,7 @@ class store {
                     'component' => 'user',
                     'filearea' => 'draft',
                     'itemid' => $drafts[$key],
-                    'filepath' => substr($file->get_filepath(), strlen($key) + 1),
+                    'filepath' => rtrim(dirname(substr($path, strlen($key) + 1)), '/') . '/',
                 ], $file);
             }
         }
@@ -143,6 +287,12 @@ class store {
      */
     public static function delete(int $cmid): void {
         global $DB;
+        $DB->delete_records_select(
+            'local_rewind_checkpoint_item',
+            'snapshotid IN (SELECT id FROM {local_rewind_snapshot} WHERE cmid = ?)',
+            [$cmid]
+        );
+        $DB->delete_records('local_rewind_checkpoint', ['cmid' => $cmid]);
         $DB->delete_records('local_rewind_snapshot', ['cmid' => $cmid]);
     }
 
@@ -155,5 +305,20 @@ class store {
             SELECT 1
               FROM {course_modules} cm
              WHERE cm.id = {local_rewind_snapshot}.cmid)');
+        foreach (['local_rewind_course', 'local_rewind_checkpoint'] as $table) {
+            $DB->delete_records_select($table, "NOT EXISTS (SELECT 1 FROM {course} c WHERE c.id = {{$table}}.courseid)");
+        }
+        $DB->delete_records_select('local_rewind_checkpoint', 'cmid <> 0 AND NOT EXISTS (
+            SELECT 1
+              FROM {course_modules} cm
+             WHERE cm.id = {local_rewind_checkpoint}.cmid)');
+        $DB->delete_records_select('local_rewind_checkpoint_item', 'NOT EXISTS (
+            SELECT 1
+              FROM {local_rewind_checkpoint} c
+             WHERE c.id = {local_rewind_checkpoint_item}.checkpointid)
+            OR (snapshotid <> 0 AND NOT EXISTS (
+            SELECT 1
+              FROM {local_rewind_snapshot} s
+             WHERE s.id = {local_rewind_checkpoint_item}.snapshotid))');
     }
 }
