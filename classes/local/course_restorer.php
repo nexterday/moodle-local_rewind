@@ -87,7 +87,7 @@ class course_restorer {
             }
             if ($present[$id]['component']) {
                 // Name and visibility belong to the activity that owns the section.
-                $section = array_intersect_key($present[$id], array_flip(course_state::FIELDS)) + $section;
+                $section = array_replace($section, array_intersect_key($present[$id], array_flip(course_state::FIELDS)));
             }
             $target[] = $section;
         }
@@ -263,6 +263,7 @@ class course_restorer {
      * @param string[] $hashes path => content hash
      */
     private function restore_files(int $sectionid, array $hashes): void {
+        global $USER;
         $storage = get_file_storage();
         $contextid = context_course::instance($this->course->id)->id;
         foreach ($storage->get_area_files($contextid, 'course', 'section', $sectionid, 'id', false) as $file) {
@@ -280,7 +281,7 @@ class course_restorer {
             if ($count && ($hashes[$path . $file->get_filename()] ?? null) === $file->get_contenthash()) {
                 $storage->create_file_from_storedfile([
                     'contextid' => $contextid, 'component' => 'course', 'filearea' => 'section', 'itemid' => $sectionid,
-                    'filepath' => $path,
+                    'filepath' => $path, 'userid' => $USER->id,
                 ], $file);
             }
         }

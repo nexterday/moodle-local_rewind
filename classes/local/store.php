@@ -281,12 +281,24 @@ class store {
                 if (!str_starts_with($path, "/$key/")) {
                     continue;
                 }
+                // Moodle expects the origin of a draft like this. With the original, a file that has not changed is not replaced.
+                $source = ['source' => $file->get_source()];
+                if ($file === ($current[substr($path, 1)] ?? null)) {
+                    $source['original'] = \file_storage::pack_reference([
+                        'contextid' => $file->get_contextid(), 'component' => $file->get_component(),
+                        'filearea' => $file->get_filearea(), 'itemid' => $file->get_itemid(),
+                        'filepath' => $file->get_filepath(), 'filename' => $file->get_filename(),
+                    ]);
+                }
                 $storage->create_file_from_storedfile([
                     'contextid' => \context_user::instance($USER->id)->id,
                     'component' => 'user',
                     'filearea' => 'draft',
                     'itemid' => $drafts[$key],
                     'filepath' => rtrim(dirname(substr($path, strlen($key) + 1)), '/') . '/',
+                    // Versions do not name people. A deleted file belongs to the person who brings it back.
+                    'userid' => $file->get_userid() ?: $USER->id,
+                    'source' => serialize((object)$source),
                 ], $file);
             }
         }
