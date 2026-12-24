@@ -1,0 +1,68 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rewind/view
+
+    Example context (json):
+    {
+        "time": "Monday, 1 June 2026, 10:00 AM",
+        "anychanges": true,
+        "changes": [{"name": "Name", "now": "Weak 1", "then": "Week 1"}],
+        "anykept": true,
+        "kept": [{"name": "Maximum grade", "reason": "There are grades already."}],
+        "expected": "da39a3ee",
+        "sesskey": "abc",
+        "action": "#",
+        "back": "#"
+    }
+}}
+<p>{{#str}}versionof, local_rewind, {{time}}{{/str}}</p>
+{{#anykept}}
+<div class="alert alert-warning">
+    <h4>{{#str}}keptheading, local_rewind{{/str}}</h4>
+    <ul>
+        {{#kept}}<li><strong>{{name}}</strong>: {{reason}}</li>{{/kept}}
+    </ul>
+</div>
+{{/anykept}}
+{{#anychanges}}
+<table class="table">
+    <thead>
+        <tr>
+            <th scope="col">{{#str}}setting, local_rewind{{/str}}</th>
+            <th scope="col">{{#str}}now, local_rewind{{/str}}</th>
+            <th scope="col">{{#str}}then, local_rewind{{/str}}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#changes}}
+        <tr>
+            <th scope="row">{{name}}</th>
+            <td>{{now}}</td>
+            <td>{{then}}</td>
+        </tr>
+        {{/changes}}
+    </tbody>
+</table>
+<form method="post" action="{{action}}">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="expected" value="{{expected}}">
+    <button type="submit" class="btn btn-primary">{{#str}}restore, local_rewind{{/str}}</button>
+    <a class="btn btn-secondary" href="{{back}}">{{#str}}cancel{{/str}}</a>
+</form>
+{{/anychanges}}
+{{^anychanges}}<p>{{#str}}nochanges, local_rewind{{/str}}</p>{{/anychanges}}
