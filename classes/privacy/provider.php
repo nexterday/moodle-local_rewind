@@ -17,6 +17,7 @@
 namespace local_rewind\privacy;
 
 use context;
+use context_course;
 use context_module;
 use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
@@ -27,7 +28,7 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 
 /**
- * Privacy provider. Snapshots are course content, so a deletion only removes who saved them.
+ * Privacy provider. Versions are course content, so a deletion only removes who saved, restored or named them.
  *
  * @package    local_rewind
  * @copyright  2026 Nexterday {@link https://github.com/nexterday}
@@ -38,12 +39,7 @@ class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\plugin\provider {
-    /**
-     * Describes the stored data.
-     *
-     * @param collection $collection
-     * @return collection
-     */
+    #[\Override]
     public static function get_metadata(collection $collection): collection {
         $collection->add_database_table('local_rewind_snapshot', [
             'cmid' => 'privacy:metadata:snapshot:cmid',
@@ -51,115 +47,121 @@ class provider implements
             'source' => 'privacy:metadata:snapshot:source',
             'timecreated' => 'privacy:metadata:snapshot:timecreated',
         ], 'privacy:metadata:snapshot');
+        $collection->add_database_table('local_rewind_course', [
+            'courseid' => 'privacy:metadata:course:courseid',
+            'userid' => 'privacy:metadata:snapshot:userid',
+            'source' => 'privacy:metadata:snapshot:source',
+            'timecreated' => 'privacy:metadata:snapshot:timecreated',
+        ], 'privacy:metadata:course');
+        $collection->add_database_table('local_rewind_checkpoint', [
+            'name' => 'privacy:metadata:checkpoint:name',
+            'userid' => 'privacy:metadata:checkpoint:userid',
+            'timecreated' => 'privacy:metadata:snapshot:timecreated',
+        ], 'privacy:metadata:checkpoint');
         return $collection;
     }
 
     /**
-     * The activities a user has saved.
+     * The tables with people for a kind of context.
      *
-     * @param int $userid
-     * @return contextlist
+     * @param context $context
+     * @return array[] table => conditions
      */
+    private static function tables(context $context): array {
+        if ($context instanceof context_module) {
+            $where = ['cmid' => $context->instanceid];
+            return ['local_rewind_snapshot' => $where, 'local_rewind_checkpoint' => $where];
+        }
+        if ($context instanceof context_course) {
+            $where = ['courseid' => $context->instanceid];
+            return ['local_rewind_course' => $where, 'local_rewind_checkpoint' => $where + ['cmid' => 0]];
+        }
+        return [];
+    }
+
+    #[\Override]
     public static function get_contexts_for_userid(int $userid): contextlist {
         $contextlist = new contextlist();
-        $contextlist->add_from_sql(
-            "SELECT ctx.id
-               FROM {context} ctx
-               JOIN {local_rewind_snapshot} s ON s.cmid = ctx.instanceid
-              WHERE ctx.contextlevel = :level AND s.userid = :userid",
-            ['level' => CONTEXT_MODULE, 'userid' => $userid]
-        );
+        $sources = [
+            [CONTEXT_MODULE, 'local_rewind_snapshot', 'cmid', ''],
+            [CONTEXT_MODULE, 'local_rewind_checkpoint', 'cmid', ''],
+            [CONTEXT_COURSE, 'local_rewind_course', 'courseid', ''],
+            [CONTEXT_COURSE, 'local_rewind_checkpoint', 'courseid', 'AND t.cmid = 0'],
+        ];
+        foreach ($sources as [$level, $table, $column, $more]) {
+            $contextlist->add_from_sql(
+                "SELECT ctx.id
+                   FROM {context} ctx
+                   JOIN {{$table}} t ON t.$column = ctx.instanceid
+                  WHERE ctx.contextlevel = :level AND t.userid = :userid $more",
+                ['level' => $level, 'userid' => $userid]
+            );
+        }
         return $contextlist;
     }
 
-    /**
-     * The users who have saved an activity.
-     *
-     * @param userlist $userlist
-     */
+    #[\Override]
     public static function get_users_in_context(userlist $userlist): void {
-        $context = $userlist->get_context();
-        if ($context instanceof context_module) {
-            $userlist->add_from_sql(
-                'userid',
-                'SELECT userid FROM {local_rewind_snapshot} WHERE cmid = :cmid AND userid <> 0',
-                ['cmid' => $context->instanceid]
-            );
+        foreach (self::tables($userlist->get_context()) as $table => $where) {
+            $conditions = implode(' AND ', array_map(fn(string $column): string => "$column = :$column", array_keys($where)));
+            $userlist->add_from_sql('userid', "SELECT userid FROM {{$table}} WHERE $conditions AND userid <> 0", $where);
         }
     }
 
-    /**
-     * Exports when a user has saved which activity.
-     *
-     * @param approved_contextlist $contextlist
-     */
+    #[\Override]
     public static function export_user_data(approved_contextlist $contextlist): void {
         global $DB;
-        $userid = $contextlist->get_user()->id;
+        $path = [get_string('pluginname', 'local_rewind')];
         foreach ($contextlist->get_contexts() as $context) {
-            if (!$context instanceof context_module) {
-                continue;
+            $data = [];
+            foreach (self::tables($context) as $table => $where) {
+                $where['userid'] = $contextlist->get_user()->id;
+                $named = $table === 'local_rewind_checkpoint';
+                $columns = 'id, timecreated, ' . ($named ? 'name' : 'source');
+                foreach ($DB->get_records($table, $where, 'id', $columns) as $row) {
+                    $data[$named ? 'checkpoints' : 'versions'][] = ($named ? ['name' => $row->name]
+                        : ['source' => get_string("source_{$row->source}", 'local_rewind')])
+                        + ['timecreated' => transform::datetime($row->timecreated)];
+                }
             }
-            $where = ['cmid' => $context->instanceid, 'userid' => $userid];
-            $versions = [];
-            foreach ($DB->get_records('local_rewind_snapshot', $where, 'id', 'id, source, timecreated') as $snapshot) {
-                $versions[] = [
-                    'source' => get_string("source_{$snapshot->source}", 'local_rewind'),
-                    'timecreated' => transform::datetime($snapshot->timecreated),
-                ];
-            }
-            if ($versions) {
-                $path = [get_string('pluginname', 'local_rewind')];
-                writer::with_context($context)->export_data($path, (object)['versions' => $versions]);
+            if ($data) {
+                writer::with_context($context)->export_data($path, (object)$data);
             }
         }
     }
 
-    /**
-     * Forgets who saved an activity.
-     *
-     * @param context $context
-     */
+    #[\Override]
     public static function delete_data_for_all_users_in_context(context $context): void {
         global $DB;
-        if ($context instanceof context_module) {
-            $DB->set_field('local_rewind_snapshot', 'userid', 0, ['cmid' => $context->instanceid]);
+        foreach (self::tables($context) as $table => $where) {
+            $DB->set_field($table, 'userid', 0, $where);
         }
     }
 
-    /**
-     * Forgets that a user has saved the approved activities.
-     *
-     * @param approved_contextlist $contextlist
-     */
+    #[\Override]
     public static function delete_data_for_user(approved_contextlist $contextlist): void {
         foreach ($contextlist->get_contexts() as $context) {
             self::forget($context, [$contextlist->get_user()->id]);
         }
     }
 
-    /**
-     * Forgets that the approved users have saved an activity.
-     *
-     * @param approved_userlist $userlist
-     */
+    #[\Override]
     public static function delete_data_for_users(approved_userlist $userlist): void {
         self::forget($userlist->get_context(), $userlist->get_userids());
     }
 
     /**
-     * Removes users from the snapshots of an activity.
+     * Removes people from the versions and checkpoints of a context.
      *
      * @param context $context
      * @param int[] $userids
      */
     private static function forget(context $context, array $userids): void {
         global $DB;
-        if (!$context instanceof context_module || !$userids) {
-            return;
+        foreach (self::tables($context) as $table => $where) {
+            foreach ($userids as $userid) {
+                $DB->set_field($table, 'userid', 0, $where + ['userid' => $userid]);
+            }
         }
-        [$insql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
-        $params['cmid'] = $context->instanceid;
-        $DB->set_field_select('local_rewind_snapshot', 'userid', 0, "cmid = :cmid AND userid $insql", $params);
     }
 }

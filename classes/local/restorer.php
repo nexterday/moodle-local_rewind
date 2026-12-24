@@ -36,6 +36,9 @@ class restorer {
     /** @var string[] Columns of course_modules with completion rules. The expected date is not a rule. */
     private const COMPLETION = ['cm.completion', 'cm.completiongradeitemnumber', 'cm.completionview', 'cm.completionpassgrade'];
 
+    /** @var string[] Kinds of student data that the message after a restore names. */
+    private const REPORTED = ['submissions', 'attempts', 'posts', 'answers', 'grades', 'completion'];
+
     /** @var stdClass */
     private readonly stdClass $cm;
 
@@ -72,22 +75,32 @@ class restorer {
     }
 
     /**
+     * The adapter of the activity as it is now.
+     *
+     * @return base
+     */
+    private function adapter(): base {
+        return base::create($this->cm)->compare_with($this->then);
+    }
+
+    /**
      * Works out what would change and what has to stay.
      *
      * @param selection|null $selection what the teacher has chosen, null for everything
      * @return plan
      */
     public function plan(?selection $selection = null): plan {
-        $adapter = base::create($this->cm);
+        $adapter = $this->adapter();
         $now = state::read($this->cm, $adapter);
         $different = state::differences($adapter, $now, $this->then);
         $guards = $this->guards($adapter, $now, $different);
         $kept = array_intersect_key($guards, array_flip($different));
         $target = $this->then;
         // Settings the snapshot does not know, for example after an upgrade, stay as they are.
+        $partial = state::partial($adapter, $this->then);
         $kept += array_fill_keys(array_filter(
             array_diff($different, array_keys($this->then)),
-            fn(string $key): bool => (bool)preg_match('/^(instance|cm|grade)\./', $key)
+            fn(string $key): bool => $partial || preg_match('/^(instance|cm|grade)\./', $key)
         ), 'unknown');
         foreach (array_keys($kept) as $key) {
             unset($target[$key]);
@@ -98,6 +111,7 @@ class restorer {
         if ($selection && !$selection->all()) {
             $target = $selection->apply($adapter, $now, $target);
         }
+        $target = $adapter->complete($now, $target);
         $changes = array_values(array_diff(state::differences($adapter, $now, $target), array_keys($kept)));
         return new plan(
             $now,
@@ -253,7 +267,7 @@ class restorer {
         store::capture($this->cm->id, 'baseline');
         $transaction = $DB->start_delegated_transaction();
         try {
-            $adapter = base::create($this->cm);
+            $adapter = $this->adapter();
             $students = new studentdata($adapter, in_array('regrade', $plan->effects, true));
             update_moduleinfo(clone $this->cm, $this->form_data($plan, $adapter), $this->course);
             $adapter->finish($plan->target);
@@ -263,6 +277,8 @@ class restorer {
             }
             $plan->checked = $students->summary();
             $transaction->allow_commit();
+            // The adapter may have changed what the course page shows.
+            rebuild_course_cache($this->course->id, true);
         } catch (\Throwable $e) {
             try {
                 if (!$transaction->is_disposed()) {
@@ -312,8 +328,8 @@ class restorer {
 
         $areas = array_keys($adapter->areas() + ['intro' => 0]);
         foreach (array_keys($plan->target) as $key) {
-            // An area can have files in the snapshot and not exist now, such as the feedback for a removed grade boundary.
-            if (preg_match('~^file\.(feedback/\d+)/~', $key, $match)) {
+            // An area can have files in the snapshot and not exist now, such as a deleted chapter.
+            if (preg_match('~^file\.([a-z]+/\d+)/~', $key, $match)) {
                 $areas[] = $match[1];
             }
         }
@@ -343,7 +359,7 @@ class restorer {
         if (!self::sees_everybody($this->cm)) {
             return get_string('checkedgroups', 'local_rewind');
         }
-        $names = array_intersect_key($plan->checked, array_flip(['submissions', 'attempts', 'grades', 'completion']));
+        $names = array_intersect_key($plan->checked, array_flip(self::REPORTED));
         $parts = [];
         foreach ($names as $name => [$count]) {
             $parts[] = get_string("checked_$name", 'local_rewind', $count);
@@ -371,7 +387,7 @@ class restorer {
      */
     private function verify(plan $plan): void {
         $cm = get_coursemodule_from_id('', $this->cm->id, 0, false, MUST_EXIST);
-        $adapter = base::create($cm);
+        $adapter = base::create($cm)->compare_with($this->then);
         $wrong = state::differences($adapter, state::read($cm, $adapter), $plan->target);
         if ($wrong) {
             throw new moodle_exception('mismatch', 'local_rewind', '', implode(', ', array_map([label::class, 'name'], $wrong)));

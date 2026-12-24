@@ -22,7 +22,7 @@
     Example context (json):
     {
         "courseid": 2, "url": "https://example.com/local/rewind/course.php", "sesskey": "a", "any": true, "maycheckpoint": true,
-        "checkpointurl": "https://example.com/local/rewind/checkpoint.php", "maxname": 100, "undourl": "https://example.com/",
+        "checkpointurl": "https://example.com/local/rewind/checkpoint.php", "maxname": 100, "binurl": "https://example.com/", "undourl": "https://example.com/",
         "periods": [{"value": 24, "name": "1 day", "chosen": true}], "people": [{"value": 0, "name": "Everybody", "chosen": true}],
         "activities": [{"value": 0, "name": "All activities", "chosen": true}],
         "checkpoints": [{"id": 1, "name": "Before the exam", "time": "Tuesday", "url": "https://example.com/"}],
@@ -99,6 +99,7 @@
     </div>
 </form>
 {{#undourl}}<p><a class="btn btn-outline-primary" href="{{undourl}}">{{#str}}undoall, local_rewind{{/str}}</a></p>{{/undourl}}
+{{#binurl}}<p>{{#str}}deletedactivities, local_rewind{{/str}} <a href="{{binurl}}">{{#str}}pluginname, tool_recyclebin{{/str}}</a></p>{{/binurl}}
 {{^any}}<p>{{#str}}nochangesincourse, local_rewind{{/str}}</p>{{/any}}
 {{#any}}
 <div class="table-responsive">

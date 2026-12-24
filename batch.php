@@ -70,6 +70,15 @@ if (data_submitted()) {
         array_flip(optional_param_array('activities', [], PARAM_INT))
     );
     $structure = optional_param('structure', '', PARAM_ALPHANUM);
+    if (count($chosen) > batch::MAXDIRECT) {
+        \local_rewind\task\undo::queue(
+            ['courseid' => (int)$course->id] + $params,
+            array_slice($chosen, 0, batch::MAXITEMS, true),
+            $structure,
+            optional_param('accepted', false, PARAM_BOOL)
+        );
+        redirect($back, get_string('queued', 'local_rewind'), null, \core\output\notification::NOTIFY_INFO);
+    }
     $results = $batch->run($chosen, $structure, optional_param('accepted', false, PARAM_BOOL));
     echo $OUTPUT->header();
     echo $OUTPUT->heading($title, 2);

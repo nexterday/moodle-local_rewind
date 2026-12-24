@@ -89,13 +89,13 @@ class observer {
     }
 
     /**
-     * The questions, marks or sections of a quiz were changed.
+     * The questions of a quiz, the chapters of a book or the files of a folder were changed.
      *
      * @param base $event
      */
     public static function structure(base $event): void {
-        if (!restorer::$running && $event->contextlevel == CONTEXT_MODULE) {
-            store::try_capture((int)$event->contextinstanceid, 'structure', (int)$event->userid);
+        if ($event->contextlevel == CONTEXT_MODULE) {
+            api::record((int)$event->contextinstanceid, (int)$event->userid);
         }
     }
 

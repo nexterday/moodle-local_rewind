@@ -72,6 +72,7 @@ class version implements \core\output\renderable, \core\output\templatable {
         $this->context = context_module::instance($cm->id);
         $this->adapter = base::create($cm) ?? throw new \moodle_exception('switchedoff', 'local_rewind');
         $this->then = json_decode($snapshot->state, true);
+        $this->adapter->compare_with($this->then + ($other ? json_decode($other->state, true) : []));
         $restorer = self::may_restore($this->context) && $this->adapter->can_restore() ? new restorer($snapshot) : null;
         $this->plan = $other ? null : $restorer?->plan();
         $this->describer = new describer($this->adapter, $cm, $restorer?->form());

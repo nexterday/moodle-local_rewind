@@ -84,6 +84,9 @@ echo $OUTPUT->render_from_template('local_rewind/course', [
     ))->out(false) : '',
     'maycheckpoint' => $maycheckpoint,
     'checkpointurl' => (new moodle_url('/local/rewind/checkpoint.php'))->out(false),
+    'binurl' => class_exists('\tool_recyclebin\course_bin') && \tool_recyclebin\course_bin::is_enabled()
+        && has_capability('tool/recyclebin:viewitems', $context)
+        ? (new moodle_url('/admin/tool/recyclebin/index.php', ['contextid' => $context->id]))->out(false) : '',
     'maxname' => checkpoints::MAXNAME,
     'checkpoints' => array_values(array_map(fn(stdClass $checkpoint): array => [
         'id' => $checkpoint->id,

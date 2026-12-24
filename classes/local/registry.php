@@ -34,8 +34,15 @@ class registry {
     /** @var string[] Activity types that Rewind supports itself. */
     private const BUILTIN = [
         'assign' => adapter\assign::class,
+        'book' => adapter\book::class,
+        'choice' => adapter\choice::class,
+        'folder' => adapter\folder::class,
+        'forum' => adapter\forum::class,
+        'label' => adapter\label::class,
         'page' => adapter\page::class,
         'quiz' => adapter\quiz::class,
+        'resource' => adapter\resource::class,
+        'url' => adapter\url::class,
     ];
 
     /**
@@ -77,6 +84,12 @@ class registry {
         }
         $class = self::classes()[$cm->modname] ?? common::class;
         $instance = $DB->get_record($cm->modname, ['id' => $cm->instance], '*', MUST_EXIST);
-        return new $class($cm, $instance, context_module::instance($cm->id));
+        $context = context_module::instance($cm->id);
+        try {
+            return new $class($cm, $instance, $context);
+        } catch (\Throwable $e) {
+            debugging("Rewind: the adapter $class does not work: " . $e->getMessage(), DEBUG_DEVELOPER);
+            return new common($cm, $instance, $context);
+        }
     }
 }

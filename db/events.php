@@ -62,6 +62,13 @@ foreach ($quizevents as $name) {
         'internal' => false,
     ];
 }
+$contentevents = [
+    '\mod_book\event\chapter_created', '\mod_book\event\chapter_updated', '\mod_book\event\chapter_deleted',
+    '\mod_folder\event\folder_updated',
+];
+foreach ($contentevents as $name) {
+    $observers[] = ['eventname' => $name, 'callback' => '\local_rewind\observer::structure', 'internal' => false];
+}
 foreach (['course_section_created', 'course_section_updated', 'course_section_deleted', 'course_module_deleted'] as $name) {
     $observers[] = [
         'eventname' => "\\core\\event\\$name",

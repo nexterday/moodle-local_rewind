@@ -22,6 +22,7 @@ use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
+use local_rewind\local\checkpoints;
 use local_rewind\local\store;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(provider::class)]
@@ -82,9 +83,11 @@ final class provider_test extends provider_testcase {
      */
     public function test_metadata(): void {
         $items = provider::get_metadata(new collection('local_rewind'))->get_collection();
-        $this->assertCount(1, $items);
-        $this->assertSame('local_rewind_snapshot', $items[0]->get_name());
-        $this->assertArrayHasKey('userid', $items[0]->get_privacy_fields());
+        $names = array_map(fn($item): string => $item->get_name(), $items);
+        $this->assertSame(['local_rewind_snapshot', 'local_rewind_course', 'local_rewind_checkpoint'], $names);
+        foreach ($items as $item) {
+            $this->assertArrayHasKey('userid', $item->get_privacy_fields());
+        }
     }
 
     /**
@@ -117,6 +120,34 @@ final class provider_test extends provider_testcase {
         $this->assertCount(1, $data->versions);
         $this->assertSame(get_string('source_edit', 'local_rewind'), $data->versions[0]['source']);
         $this->assertFalse(writer::with_context($this->contexts[1])->has_any_data());
+    }
+
+    /**
+     * Versions of sections and checkpoints belong to the course, checkpoints of one activity to the activity.
+     */
+    public function test_course(): void {
+        global $DB;
+        [$teacher, $other] = $this->teachers;
+        $courseid = (int)$DB->get_field('course_modules', 'course', ['id' => $this->contexts[0]->instanceid]);
+        $context = \context_course::instance($courseid);
+        $DB->delete_records('local_rewind_course');
+        $this->setUser($teacher);
+        checkpoints::create($courseid, 0, 'Whole course');
+        checkpoints::create($courseid, (int)$this->contexts[0]->instanceid, 'One page');
+        $this->setUser($other);
+        checkpoints::create($courseid, 0, 'Of somebody else');
+        $this->assertContainsEquals($context->id, provider::get_contexts_for_userid((int)$teacher->id)->get_contextids());
+        $userlist = new userlist($context, 'local_rewind');
+        provider::get_users_in_context($userlist);
+        $this->assertEqualsCanonicalizing(array_column($this->teachers, 'id'), $userlist->get_userids());
+
+        provider::export_user_data(new approved_contextlist($teacher, 'local_rewind', [$context->id]));
+        $data = writer::with_context($context)->get_data([get_string('pluginname', 'local_rewind')]);
+        $this->assertSame(['Whole course'], array_column($data->checkpoints, 'name'));
+        provider::delete_data_for_user(new approved_contextlist($teacher, 'local_rewind', [$context->id]));
+        $names = $DB->get_records_menu('local_rewind_checkpoint', ['userid' => $teacher->id], '', 'id, name');
+        $this->assertSame(['One page'], array_values($names));
+        $this->assertEquals(3, $DB->count_records('local_rewind_checkpoint'));
     }
 
     /**

@@ -33,6 +33,9 @@ class batch {
     /** @var int Most activities in one go. */
     public const MAXITEMS = 100;
 
+    /** @var int Above this number the work is done in the background. */
+    public const MAXDIRECT = 20;
+
     /** @var array[] course module id => [id of the version or 0, reason why it is left out or null] */
     private array $activities = [];
 
@@ -48,6 +51,19 @@ class batch {
         /** @var int */
         private readonly int $courseid,
     ) {
+    }
+
+    /**
+     * What a page or a task was asked to bring back.
+     *
+     * @param array $source courseid, and checkpoint or since and userid
+     * @return self
+     */
+    public static function from_source(array $source): self {
+        if (!empty($source['checkpoint'])) {
+            return self::from_checkpoint(checkpoints::get((int)$source['checkpoint'], (int)$source['courseid']));
+        }
+        return self::from_period((int)$source['courseid'], (int)$source['since'], (int)$source['userid']);
     }
 
     /**

@@ -31,7 +31,7 @@ use stdClass;
 class common extends base {
     #[\Override]
     public function settings(): array {
-        return array_intersect_key((array)$this->instance, array_flip(['name', 'intro', 'introformat']));
+        return array_intersect_key((array)$this->instance, array_flip(\local_rewind\local\state::COMMON));
     }
 
     #[\Override]

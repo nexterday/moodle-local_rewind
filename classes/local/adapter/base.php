@@ -31,6 +31,9 @@ abstract class base {
     /** @var string[] Columns that change with every save or belong to the site, not to the teacher. */
     protected const IGNORED = ['id', 'course', 'timecreated', 'timemodified', 'revision'];
 
+    /** @var array the earlier state this activity is compared with, see compare_with() */
+    protected array $then = [];
+
     /**
      * Constructor.
      *
@@ -56,6 +59,28 @@ abstract class base {
      */
     public static function create(stdClass $cm): ?self {
         return \local_rewind\local\registry::create($cm);
+    }
+
+    /**
+     * Tells the adapter which earlier state it is compared with, for parts that no longer exist.
+     *
+     * @param array $then
+     * @return static
+     */
+    final public function compare_with(array $then): static {
+        $this->then = $then;
+        return $this;
+    }
+
+    /**
+     * Makes parts of a target state fit together after a teacher has chosen only some of them.
+     *
+     * @param array $now
+     * @param array $target
+     * @return array
+     */
+    public function complete(array $now, array $target): array {
+        return $target;
     }
 
     /**

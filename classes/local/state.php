@@ -31,6 +31,9 @@ class state {
     /** @var int Format of the saved state, for later releases that have to read older versions. */
     public const FORMAT = 1;
 
+    /** @var string[] Settings every activity has in its own table. */
+    public const COMMON = ['name', 'intro', 'introformat'];
+
     /** @var string[] Columns of course_modules that a teacher controls in the activity settings. */
     private const CMCOLUMNS = [
         'idnumber', 'visible', 'visibleoncoursepage', 'groupmode', 'groupingid', 'completion', 'completiongradeitemnumber',
@@ -77,6 +80,19 @@ class state {
             }
         }
         return $state;
+    }
+
+    /**
+     * Whether a state comes from a time when the activity type had no adapter, and only holds the common settings.
+     *
+     * @param base $adapter
+     * @param array $state
+     * @return bool
+     */
+    public static function partial(base $adapter, array $state): bool {
+        $columns = array_diff(array_keys($adapter->settings()), self::COMMON);
+        $known = array_filter($columns, fn(string $column): bool => array_key_exists("instance.$column", $state));
+        return $columns && !$known;
     }
 
     /**

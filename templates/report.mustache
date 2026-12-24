@@ -1,0 +1,87 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rewind/report
+
+    Storage and state for the administrator.
+
+    Example context (json):
+    {
+        "off": false, "numbers": [{"name": "Versions", "value": 12}], "waiting": 3, "failures": 1, "lastfailure": "Tuesday: activity 5",
+        "courses": [{"name": "Geography", "url": "https://example.com/", "versions": 9, "activities": 4, "size": "12 KB"}],
+        "types": [{"name": "Page", "versions": 5, "restorable": true, "recorded": true}]
+    }
+}}
+{{#off}}<div class="alert alert-warning">{{#str}}switchedoff, local_rewind{{/str}}</div>{{/off}}
+{{#failures}}<div class="alert alert-warning">{{#str}}failures, local_rewind, {{failures}}{{/str}} {{lastfailure}}</div>{{/failures}}
+{{#waiting}}<div class="alert alert-info">{{#str}}waiting, local_rewind, {{waiting}}{{/str}}</div>{{/waiting}}
+<dl class="row">
+    {{#numbers}}
+    <dt class="col-sm-4">{{name}}</dt>
+    <dd class="col-sm-8">{{value}}</dd>
+    {{/numbers}}
+</dl>
+<h3 class="h5">{{#str}}largestcourses, local_rewind{{/str}}</h3>
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}}course{{/str}}</th>
+                <th scope="col">{{#str}}numberversions, local_rewind{{/str}}</th>
+                <th scope="col">{{#str}}activities{{/str}}</th>
+                <th scope="col">{{#str}}textsize, local_rewind{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#courses}}
+            <tr>
+                <td><a href="{{url}}">{{{name}}}</a></td>
+                <td>{{versions}}</td>
+                <td>{{activities}}</td>
+                <td>{{size}}</td>
+            </tr>
+            {{/courses}}
+        </tbody>
+    </table>
+</div>
+<h3 class="h5">{{#str}}activitytypes, local_rewind{{/str}}</h3>
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}}activity{{/str}}</th>
+                <th scope="col">{{#str}}support, local_rewind{{/str}}</th>
+                <th scope="col">{{#str}}numberversions, local_rewind{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#types}}
+            <tr>
+                <td>{{name}}</td>
+                <td>
+                    {{^recorded}}{{#str}}supportoff, local_rewind{{/str}}{{/recorded}}
+                    {{#recorded}}
+                    {{#restorable}}{{#str}}supportfull, local_rewind{{/str}}{{/restorable}}
+                    {{^restorable}}{{#str}}supporthistory, local_rewind{{/str}}{{/restorable}}
+                    {{/recorded}}
+                </td>
+                <td>{{versions}}</td>
+            </tr>
+            {{/types}}
+        </tbody>
+    </table>
+</div>

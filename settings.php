@@ -59,3 +59,11 @@ if ($hassiteconfig) {
         }
     }
 }
+
+// Managers have the overview without the right to change settings.
+$ADMIN->add('reports', new admin_externalpage(
+    'local_rewind_report',
+    new lang_string('pluginname', 'local_rewind'),
+    new moodle_url('/local/rewind/report.php'),
+    'local/rewind:viewreport'
+));
