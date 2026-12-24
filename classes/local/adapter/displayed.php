@@ -30,7 +30,7 @@ abstract class displayed extends base {
     /** @var string[] Details of the display => component of their names. */
     private const DETAILS = [
         'popupwidth' => 'url', 'popupheight' => 'url', 'printintro' => 'url', 'showsize' => 'resource', 'showtype' => 'resource',
-        'showdate' => 'resource',
+        'showdate' => 'resource', 'printlastmodified' => 'page',
     ];
 
     /**

@@ -26,7 +26,7 @@ use stdClass;
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class page extends base {
+class page extends displayed {
     #[\Override]
     protected function ignored(): array {
         return ['legacyfiles', 'legacyfileslast'];
@@ -44,6 +44,7 @@ class page extends base {
 
     #[\Override]
     public function prepare(stdClass $data, array $target, array $drafts): void {
+        parent::prepare($data, $target, $drafts);
         $data->page = [
             'text' => (string)$target['instance.content'],
             'format' => $target['instance.contentformat'],

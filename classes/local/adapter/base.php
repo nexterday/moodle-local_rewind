@@ -236,6 +236,7 @@ abstract class base {
                 'params' => ['modname' => $this->cm->modname, 'instance' => $this->cm->instance, 'course' => $this->cm->course],
                 'ignore' => ['aggregationstatus', 'aggregationweight'],
                 'derived' => ['rawgrade', 'finalgrade', 'timecreated', 'timemodified', 'usermodified'],
+                'shown' => 't.finalgrade IS NOT NULL',
             ],
             'completion' => [
                 'from' => '{course_modules_completion} t', 'where' => 't.coursemoduleid = :cmid',

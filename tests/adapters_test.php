@@ -150,6 +150,20 @@ final class adapters_test extends \advanced_testcase {
         $this->assertSame('<p>Welcome to the Nile</p>', $DB->get_field('label', 'intro', ['id' => $label->id]));
     }
 
+    public function test_details_of_a_page_are_readable(): void {
+        $page = $this->create('page', ['printintro' => 1, 'printlastmodified' => 1]);
+        $adapter = base::create(get_coursemodule_from_id('', $page->cmid));
+        $describer = new \local_rewind\local\describer($adapter, get_coursemodule_from_id('', $page->cmid));
+        $options = serialize(['printintro' => '1', 'printlastmodified' => 0]);
+        $words = $describer->value('instance.displayoptions', $options);
+        $this->assertStringContainsString(get_string('printlastmodified', 'page') . ': ' . get_string('no'), $words);
+        $this->assertStringNotContainsString('a:2', $words . $describer->value('instance.unknown', $options));
+        $this->assertStringNotContainsString('{', $describer->value('instance.unknown', '{"a":1}'));
+        // Numbers and texts with the same meaning are no change.
+        $other = serialize(['printintro' => 1, 'printlastmodified' => '0']);
+        $this->assertTrue($adapter->same('instance.displayoptions', $options, $other));
+    }
+
     public function test_url(): void {
         global $DB;
         $url = $this->create('url', [

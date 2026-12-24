@@ -569,6 +569,21 @@ final class restorer_test extends \advanced_testcase {
         $this->assertStringContainsString('attempts: 3', $restorer->report($plan));
     }
 
+    public function test_only_real_submissions_are_named(): void {
+        global $DB;
+        $cmid = $this->assignment_in_use();
+        $visitor = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        // Moodle adds such a row when somebody only opens the page.
+        $DB->insert_record('assign_submission', [
+            'assignment' => $DB->get_field('course_modules', 'instance', ['id' => $cmid]), 'userid' => $visitor->id,
+            'status' => 'new', 'latest' => 1, 'groupid' => 0, 'attemptnumber' => 0, 'timecreated' => 1, 'timemodified' => 1,
+        ]);
+        $this->edit($cmid, fn(stdClass $data) => $data->name = 'Changed');
+        $restorer = new restorer(array_values(store::history($cmid))[1]);
+        $plan = $restorer->restore($restorer->plan()->hash());
+        $this->assertSame([2, true], $plan->checked['submissions']);
+    }
+
     public function test_changed_student_work_rolls_everything_back(): void {
         global $DB;
         $cmid = $this->assignment_in_use();

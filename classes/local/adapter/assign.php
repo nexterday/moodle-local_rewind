@@ -90,7 +90,11 @@ class assign extends base {
     public function student_sources(): array {
         $id = ['id' => $this->instance->id];
         $sources = [
-            'submissions' => ['from' => '{assign_submission} t', 'where' => 't.assignment = :id', 'params' => $id],
+            'submissions' => [
+                // Moodle adds a row as soon as somebody opens the assignment.
+                'from' => '{assign_submission} t', 'where' => 't.assignment = :id', 'params' => $id,
+                'shown' => "t.latest = 1 AND t.status <> 'new'",
+            ],
             'marking' => ['from' => '{assign_grades} t', 'where' => 't.assignment = :id', 'params' => $id],
             'flags' => ['from' => '{assign_user_flags} t', 'where' => 't.assignment = :id', 'params' => $id],
             'identities' => ['from' => '{assign_user_mapping} t', 'where' => 't.assignment = :id', 'params' => $id],

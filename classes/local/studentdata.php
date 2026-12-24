@@ -47,9 +47,14 @@ class studentdata {
         private readonly base $adapter,
         bool $regrade,
     ) {
+        global $DB;
         $this->regrade = $regrade;
         foreach ($adapter->student_sources() as $name => $source) {
             $this->before[$name] = $this->read($source);
+            $this->before[$name]['shown'] = isset($source['shown']) ? $DB->count_records_sql(
+                "SELECT COUNT(1) FROM {$source['from']} WHERE {$source['where']} AND {$source['shown']}",
+                $source['params']
+            ) : $this->before[$name]['count'];
         }
     }
 
@@ -78,19 +83,19 @@ class studentdata {
     /**
      * What was checked, for the message to the teacher.
      *
-     * @return array[] source name => [number of rows, whether they were compared one by one]
+     * @return array[] source name => [number to show, whether they were compared one by one]
      */
     public function summary(): array {
         return array_map(
-            fn(array $before): array => [$before['count'], $before['rows'] !== null],
-            array_filter($this->before, fn(array $before): bool => $before['count'] > 0)
+            fn(array $before): array => [$before['shown'], $before['rows'] !== null],
+            array_filter($this->before, fn(array $before): bool => $before['shown'] > 0)
         );
     }
 
     /**
      * Reads one source.
      *
-     * @param array $source from, where, params, ignore, derived
+     * @param array $source from, where, params, ignore, derived, shown
      * @param bool|null $compare whether to read each row, null to decide by the number
      * @return array count, last id and a mark per row, or null instead of the marks
      */

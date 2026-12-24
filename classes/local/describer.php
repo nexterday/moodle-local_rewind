@@ -98,7 +98,21 @@ class describer {
                 return $option;
             }
         }
+        if (preg_match('/^[aO]:\d+:|^\{"|^\[[\[{"]/', (string)$value)) {
+            // Stored lists are not for readers. The short code only tells whether two of them are the same.
+            return self::code($value);
+        }
         return label::value($key, $value);
+    }
+
+    /**
+     * A short code for a value nobody can read.
+     *
+     * @param string $value
+     * @return string
+     */
+    private static function code(string $value): string {
+        return get_string('version', 'local_rewind', substr(sha1($value), 0, 7));
     }
 
     /**
@@ -148,7 +162,7 @@ class describer {
             return trim(html_entity_decode(strip_tags(str_replace('<li', ' <li', $text)), ENT_QUOTES)) ?: label::value('', $json);
         } catch (\Throwable $e) {
             // A restriction of a plugin that is gone.
-            return get_string('version', 'local_rewind', substr(sha1($json), 0, 7));
+            return self::code($json);
         }
     }
 }

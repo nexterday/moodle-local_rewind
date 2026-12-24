@@ -54,7 +54,11 @@ const show = async(root, id, state) => {
             root.querySelectorAll('[data-rwd-version]').forEach(link => {
                 const chosen = Number(link.dataset.rwdVersion) === id;
                 link.classList.toggle('active', chosen);
-                link.toggleAttribute('aria-current', chosen);
+                if (chosen) {
+                    link.setAttribute('aria-current', 'true');
+                } else {
+                    link.removeAttribute('aria-current');
+                }
             });
         }
     } catch (error) {
