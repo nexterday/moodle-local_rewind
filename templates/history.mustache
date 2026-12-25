@@ -50,7 +50,7 @@
                     data-rwd-version="{{id}}"{{#chosen}} aria-current="true"{{/chosen}}>
                     <strong>{{time}}</strong><br>
                     {{what}}{{#who}}, {{who}}{{/who}}{{#changes}} ({{#str}}changescount, local_rewind, {{changes}}{{/str}}){{/changes}}
-                    {{#checkpoints}}<br><span class="badge text-bg-info">{{checkpoints}}</span>{{/checkpoints}}
+                    {{#checkpoints}}<br><span class="badge text-bg-info text-wrap text-break text-start lh-sm">{{checkpoints}}</span>{{/checkpoints}}
                 </a>
                 {{/versions}}
             </div>

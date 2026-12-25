@@ -95,12 +95,12 @@ class quiz extends base {
     public function label(string $key): ?string {
         $names = [
             'instance.review' => 'reviewoptionsheading', 'instance.reviewattempt' => 'theattempt',
-            'instance.reviewoverallfeedback' => 'reviewoverallfeedback',
+            'instance.reviewoverallfeedback' => 'reviewoverallfeedback', 'instance.reviewmaxmarks' => 'maxmarks',
         ];
         $question = [
-            'instance.reviewcorrectness' => 'whethercorrect', 'instance.reviewmaxmarks' => 'maxmarks',
-            'instance.reviewmarks' => 'marks', 'instance.reviewspecificfeedback' => 'specificfeedback',
-            'instance.reviewgeneralfeedback' => 'generalfeedback', 'instance.reviewrightanswer' => 'rightanswer',
+            'instance.reviewcorrectness' => 'whethercorrect', 'instance.reviewmarks' => 'marks',
+            'instance.reviewspecificfeedback' => 'specificfeedback', 'instance.reviewgeneralfeedback' => 'generalfeedback',
+            'instance.reviewrightanswer' => 'rightanswer',
         ];
         if (isset($names[$key])) {
             return get_string($names[$key], 'quiz');

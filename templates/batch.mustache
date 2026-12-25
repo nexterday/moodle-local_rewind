@@ -43,13 +43,13 @@
         {{#activities}}
         <li class="list-group-item">
             {{#selectable}}
-            <label class="fw-bold py-1">
+            <label class="fw-bold py-1 text-break">
                 <input type="checkbox" class="form-check-input me-1" name="activities[]" value="{{cmid}}" checked>
                 {{{name}}}
             </label>
             <input type="hidden" name="expected[{{cmid}}]" value="{{expected}}">
             {{/selectable}}
-            {{^selectable}}<strong>{{{name}}}</strong>{{/selectable}}
+            {{^selectable}}<strong class="text-break">{{{name}}}</strong>{{/selectable}}
             {{#changes}}({{#str}}changescount, local_rewind, {{changes}}{{/str}}){{/changes}}
             <a class="d-inline-block py-1 ms-2" href="{{url}}">{{#str}}details, local_rewind{{/str}}<span class="visually-hidden"> {{{name}}}</span></a>
             {{#why}}<div class="text-body-secondary">{{why}}</div>{{/why}}

@@ -71,6 +71,17 @@ Feature: Undo changes in a course
     And I am on the "Nile" "page activity" page
     And I should see "Text of Tom"
 
+  Scenario: A subsection has a history
+    Given I enable "subsection" "mod" plugin
+    And the following "activities" exist:
+      | activity   | course | name  |
+      | subsection | C1     | Delta |
+    And I am on the "Rivers" course page logged in as teacher1
+    And I navigate to "Course history" in current page administration
+    When I click on "Delta" "link" in the "region-main" "region"
+    Then I should see "History of Delta"
+    And I should see "All versions"
+
   Scenario: An administrator sees the overview
     Given I log in as "admin"
     When I navigate to "Reports > Rewind" in site administration

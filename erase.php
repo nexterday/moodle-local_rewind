@@ -40,6 +40,10 @@ $url = new moodle_url('/local/rewind/erase.php', ['id' => $snapshot->id, 'earlie
 $PAGE->set_url($url);
 $PAGE->set_title(get_string('erase', 'local_rewind'));
 $PAGE->set_heading($course->fullname);
+if (method_exists($PAGE, 'set_show_navigation_footer')) {
+    // As on the tool pages of Moodle. The links to the next activity also fail for a subsection, since Moodle 5.3.
+    $PAGE->set_show_navigation_footer(false);
+}
 
 if (optional_param('confirm', 0, PARAM_BOOL) && data_submitted()) {
     require_sesskey();

@@ -24,7 +24,7 @@
 .rwd-preview {
     max-height: 32rem;
     overflow: auto;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 .rwd-preview img {
