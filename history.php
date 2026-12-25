@@ -45,6 +45,10 @@ $PAGE->set_url(new moodle_url($url, ['id' => $id, 'with' => $with, 'page' => $pa
 $PAGE->set_title(get_string('historyof', 'local_rewind', $cm->get_formatted_name()));
 $PAGE->set_heading($course->fullname);
 $PAGE->activityheader->disable();
+if (method_exists($PAGE, 'set_show_navigation_footer')) {
+    // As on the tool pages of Moodle. The links to the next activity also fail for a subsection, since Moodle 5.3.
+    $PAGE->set_show_navigation_footer(false);
+}
 
 $versions = timeline::page($cm->id, $page);
 // Without a choice, the page opens with the version before the newest one: that is what people look for after a mistake.

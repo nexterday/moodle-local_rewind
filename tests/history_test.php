@@ -164,14 +164,17 @@ final class history_test extends \advanced_testcase {
     }
 
     public function test_settings_have_names_from_the_form(): void {
-        global $DB, $PAGE;
+        global $CFG, $DB, $PAGE;
         $this->resetAfterTest();
         $this->preventResetByRollback();
         $this->setAdminUser();
+        $CFG->enableavailability = 1;
         $course = $this->getDataGenerator()->create_course();
         $quiz = $this->getDataGenerator()->create_module('quiz', ['course' => $course->id, 'timelimit' => 3600]);
         $snapshot = store::latest($quiz->cmid);
-        $DB->update_record('quiz', ['id' => $quiz->id, 'timelimit' => 0, 'navmethod' => 'sequential', 'reviewmarks' => 0x00010]);
+        $DB->update_record('quiz', [
+            'id' => $quiz->id, 'timelimit' => 0, 'navmethod' => 'sequential', 'reviewmarks' => 0x00010, 'reviewmaxmarks' => 0x00010,
+        ]);
         $version = new version($snapshot, get_coursemodule_from_id('', $quiz->cmid));
         $data = $version->export_for_template($PAGE->get_renderer('core'));
         $rows = array_column($data['bundles'], 'rows', 'name');
@@ -181,5 +184,9 @@ final class history_test extends \advanced_testcase {
             get_string('reviewclosed', 'quiz'),
             $rows[get_string('reviewoptionsheading', 'quiz')][0]['now']
         );
+        $names = array_column($rows[get_string('reviewoptionsheading', 'quiz')], 'name');
+        $this->assertContains(get_string('maxmarks', 'quiz'), $names);
+        // The settings form was only asked for names. Its scripts would fail in a page without its fields.
+        $this->assertStringNotContainsString('core_availability', $PAGE->requires->get_end_code());
     }
 }

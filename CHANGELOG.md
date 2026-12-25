@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.2 - 2026-12-25
+Faults found with a course of 69 activities and more than 600 versions.
+
+- The history of a subsection opens on Moodle 5.3. Before, the page ended with an error
+- The history of an activity no longer causes a script error in the browser. It came from the settings form, which Rewind asks for
+  the names of settings and never shows
+- The review option "Maximum marks" of a quiz has its name in the comparison. Before, the name was missing
+- The links to the previous and the next activity no longer appear below the history and below the question before erasing
+- Long names of checkpoints and activities wrap. Before, they ran out of the page
+- Wide tables in "How it looked" scroll. Before, their words were torn apart
+- The overview fits on a phone without scrolling sideways
+
 ## 0.9.1
 Faults found with backups of real courses.
 

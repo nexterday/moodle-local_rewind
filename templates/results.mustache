@@ -32,7 +32,7 @@
 <ul class="list-group mb-3">
     {{#results}}
     <li class="list-group-item">
-        <strong>{{{name}}}</strong>:
+        <strong class="text-break">{{{name}}}</strong>:
         {{#error}}{{error}}{{/error}}
         {{^error}}{{#str}}source_restore, local_rewind{{/str}}{{/error}}
     </li>

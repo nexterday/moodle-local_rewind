@@ -70,9 +70,17 @@ class form {
         $PAGE->theme; // phpcs:ignore
         $previous = $COURSE;
         $COURSE = $this->course;
+        // Nobody sees the form, so its scripts must not run in the page. They would look for fields that are not there.
+        $iscollecting = !($PAGE->requires instanceof \fragment_requirements_manager);
+        if ($iscollecting) {
+            $PAGE->start_collecting_javascript_requirements();
+        }
         try {
             return $callback();
         } finally {
+            if ($iscollecting) {
+                $PAGE->end_collecting_javascript_requirements();
+            }
             $COURSE = $previous;
         }
     }

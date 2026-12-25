@@ -26,8 +26,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_rewind';
-$plugin->version = 2026122408;
+$plugin->version = 2026122500;
 $plugin->requires = 2024100700;
 $plugin->supported = [405, 503];
 $plugin->maturity = MATURITY_BETA;
-$plugin->release = '0.9.1';
+$plugin->release = '0.9.2';
