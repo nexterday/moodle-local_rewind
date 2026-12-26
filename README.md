@@ -130,6 +130,16 @@ Other servers will give other numbers. Files that did not change take no extra s
 Rewind stores who saved, restored or named a version, and when. It does not store data of students. The names are part of the
 privacy export. When the data of a person is deleted, versions stay as course content without the name.
 
+## Quality
+
+| What | How much (version 0.9.2) |
+| --- | --- |
+| Unit tests | 87 tests with 426 checks, on Moodle 4.5 with MariaDB, 5.0 and 5.3 with PostgreSQL |
+| Browser tests | 11 scenarios with 202 steps in Chrome, on Moodle 4.5, 5.0 and 5.3 |
+| Trial with student data | all ten activity types restored in two courses, submissions, attempts and grades unchanged |
+
+Not tested: MySQL, and a site in daily use over a whole term. These numbers do not replace a trial on your own site. The [test plan](docs/TEST_PLAN.md) says how to repeat the tests.
+
 ## Documentation
 
 * [Guide for teachers](docs/teachers.md)
