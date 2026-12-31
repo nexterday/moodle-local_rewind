@@ -58,3 +58,31 @@ only managers have it. Other copies, such as course backups and the logs of the 
 
 Restoring, erasing and creating or deleting checkpoints are written to the Moodle log. Each restored activity also appears there
 as updated.
+
+## Permissions
+
+| Capability | Default roles | Allows |
+|---|---|---|
+| `local/rewind:view` | Teacher, manager | History, comparison and preview of an activity |
+| `local/rewind:restore` | Teacher, manager | Bring back versions, together with `moodle/course:manageactivities` |
+| `local/rewind:checkpoint` | Teacher, manager | Create, rename and delete checkpoints |
+| `local/rewind:viewcourse` | Teacher, manager | Course history |
+| `local/rewind:restorecourse` | Teacher, manager | Undo changes in a course, together with `moodle/course:update` |
+| `local/rewind:erase` | Manager | Erase versions for good |
+| `local/rewind:viewreport` | Manager | Storage overview |
+
+"Teacher" is the role with editing rights. Settings that a person may not change in Moodle stay as they are when that person
+restores a version.
+
+## Speed and storage
+
+Measured with Moodle 5.3 and PostgreSQL on one laptop, with the database in memory:
+
+| Task | Time |
+|---|---|
+| Recording a version, added to each save | about 6 ms |
+| History page with 201 versions | about 0.2 seconds |
+| Course history with 500 activities | about 0.2 seconds |
+| Comparing 250 changed activities with a checkpoint | about 2.3 seconds |
+
+Other servers will give other numbers. Files that did not change take no extra space.
