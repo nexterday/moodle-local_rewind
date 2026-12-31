@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 254" role="img" aria-labelledby="t">
+<title id="t">A task with 212 essays of students says by mistake that a river flows south. A backup makes a second copy that says north, but it has no essays. With this plugin, the same task says north again and keeps its 212 essays.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="436" height="232" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="16" y="4" width="150" height="24" fill="#0d1117"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">from a backup</text>
+<path d="M24 54h168l16 16v110h-184zM192 54v16h16" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="38" y="84" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">the task</text>
+<text x="38" y="116" font-size="17" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">flows</text>
+<text x="100" y="116" font-size="17" font-weight="700" fill="#ff9b8f" text-anchor="start" xml:space="preserve">south</text>
+<text x="38" y="160" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">212 essays</text>
+<path d="M228 54h168l16 16v110h-184zM396 54v16h16" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="242" y="84" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">the copy</text>
+<text x="242" y="116" font-size="17" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">flows</text>
+<text x="304" y="116" font-size="17" font-weight="700" fill="#5eead4" text-anchor="start" xml:space="preserve">north</text>
+<text x="242" y="160" font-size="17" font-weight="700" fill="#ff9b8f" text-anchor="start" xml:space="preserve">0 essays</text>
+<text x="24" y="224" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">A second copy, without the essays.</text>
+<rect x="462" y="16" width="436" height="232" fill="none" stroke="#5eead4" stroke-width="1.6"/>
+<rect x="476" y="4" width="181" height="24" fill="#0d1117"/>
+<text x="484" y="22" font-size="17" font-weight="700" fill="#5eead4" text-anchor="start" xml:space="preserve">with this plugin</text>
+<path d="M586 54h168l16 16v110h-184zM754 54v16h16" fill="none" stroke="#5eead4" stroke-width="2.2"/>
+<text x="600" y="84" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">the task</text>
+<text x="600" y="116" font-size="17" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">flows</text>
+<text x="662" y="116" font-size="17" font-weight="700" fill="#5eead4" text-anchor="start" xml:space="preserve">north</text>
+<text x="600" y="160" font-size="17" font-weight="700" fill="#5eead4" text-anchor="start" xml:space="preserve">212 essays</text>
+<text x="484" y="224" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">The same task, with all essays.</text>
+</g>
+</svg>
