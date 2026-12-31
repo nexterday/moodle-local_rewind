@@ -15,7 +15,8 @@ agreed first. Security problems are reported privately, see [SECURITY.md](SECURI
 3. Follow the [Moodle coding style](https://moodledev.io/general/development/policies/codingstyle). Add language strings to
    `lang/en/local_rewind.php`, in alphabetical order.
 4. Add or update PHPUnit or Behat tests for the changed behaviour. A new adapter needs a test that restores a version with student
-   data present and shows that the data is unchanged. See the [developer guide](docs/developers.md).
+   data present and shows that the data is unchanged. The classes in
+   `classes/local/adapter` are examples.
 5. Update `CHANGELOG.md`, and `UPGRADING.md` for changes to an API or the database.
 6. Open a pull request against `main`. Describe what it changes and how it was tested.
 

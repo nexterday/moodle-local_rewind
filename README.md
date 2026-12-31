@@ -69,7 +69,8 @@ nothing is changed at all. A restore can be undone too.
 | Show the history of name, description and common settings only | All others |
 | Show the history and undo, for the course | Names, descriptions, visibility and order of sections, place of activities |
 
-Other plugins can add support for their own type, see the [developer guide](docs/developers.md).
+Other plugins can add support for their own type with the hook `\local_rewind\hook\register_adapters`. The classes in
+`classes/local/adapter` are examples.
 
 ## Limits worth knowing first
 
@@ -144,7 +145,6 @@ Not tested: MySQL, and a site in daily use over a whole term. These numbers do n
 
 * [Guide for teachers](docs/teachers.md)
 * [Guide for administrators](docs/administrators.md)
-* [Guide for developers](docs/developers.md)
 * [Limits](docs/limitations.md)
 * [Changelog](CHANGELOG.md) and [upgrade notes](UPGRADING.md)
 
