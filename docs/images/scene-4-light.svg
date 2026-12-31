@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 264" role="img" aria-labelledby="t">
+<title id="t">Three steps. A teacher brought back version 1 with 3 exercises. Then it turns out that version 2 with 5 exercises was right. The teacher selects Undo this restore, and the page has 5 exercises again, as version 4.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="16" y="4" width="119" height="24" fill="#ffffff"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">1 restored</text>
+<path d="M20 46h232l16 16v72h-248zM252 46v16h16" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<text x="34" y="67" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">Page</text>
+<text x="34" y="94" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">3 exercises</text>
+<rect x="20" y="145" width="28" height="26" rx="3" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<text x="34" y="163" font-size="15" font-weight="700" fill="#8c959f" text-anchor="middle" xml:space="preserve">1</text>
+<path d="M50 158h16" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<rect x="68" y="145" width="28" height="26" rx="3" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<text x="82" y="163" font-size="15" font-weight="700" fill="#8c959f" text-anchor="middle" xml:space="preserve">2</text>
+<path d="M98 158h16" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<rect x="116" y="145" width="28" height="26" rx="3" fill="#8c959f" stroke="#8c959f" stroke-width="2.2"/>
+<text x="130" y="163" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle" xml:space="preserve">3</text>
+<text x="154" y="163" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">now</text>
+<text x="20" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">Version 1 is back on the</text>
+<text x="20" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">page, as version 3.</text>
+<path d="M303 147l-12-9v18z" fill="#59636e"/>
+<rect x="308" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="322" y="4" width="181" height="24" fill="#ffffff"/>
+<text x="330" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">2 that was wrong</text>
+<path d="M326 46h232l16 16v72h-248zM558 46v16h16" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<text x="340" y="67" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">Page</text>
+<text x="340" y="94" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">3 exercises</text>
+<text x="340" y="118" font-size="15" font-weight="700" fill="#0f766e" text-anchor="start" xml:space="preserve">Undo this restore</text>
+<rect x="326" y="145" width="28" height="26" rx="3" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<text x="340" y="163" font-size="15" font-weight="700" fill="#8c959f" text-anchor="middle" xml:space="preserve">1</text>
+<path d="M356 158h16" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<rect x="374" y="145" width="28" height="26" rx="3" fill="#0f766e" stroke="#0f766e" stroke-width="2.2"/>
+<text x="388" y="163" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle" xml:space="preserve">2</text>
+<path d="M404 158h16" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<rect x="422" y="145" width="28" height="26" rx="3" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<text x="436" y="163" font-size="15" font-weight="700" fill="#8c959f" text-anchor="middle" xml:space="preserve">3</text>
+<text x="460" y="163" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">now</text>
+<text x="326" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">Version 2 was right after</text>
+<text x="326" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">all. It is still there.</text>
+<path d="M609 147l-12-9v18z" fill="#59636e"/>
+<rect x="614" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="628" y="4" width="98" height="24" fill="#ffffff"/>
+<text x="636" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">3 undone</text>
+<path d="M632 46h232l16 16v72h-248zM864 46v16h16" fill="none" stroke="#0f766e" stroke-width="2.2"/>
+<text x="646" y="67" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">Page</text>
+<text x="646" y="94" font-size="15" font-weight="700" fill="#0f766e" text-anchor="start" xml:space="preserve">5 exercises</text>
+<rect x="632" y="145" width="28" height="26" rx="3" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<text x="646" y="163" font-size="15" font-weight="700" fill="#8c959f" text-anchor="middle" xml:space="preserve">1</text>
+<path d="M662 158h16" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<rect x="680" y="145" width="28" height="26" rx="3" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<text x="694" y="163" font-size="15" font-weight="700" fill="#8c959f" text-anchor="middle" xml:space="preserve">2</text>
+<path d="M710 158h16" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<rect x="728" y="145" width="28" height="26" rx="3" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<text x="742" y="163" font-size="15" font-weight="700" fill="#8c959f" text-anchor="middle" xml:space="preserve">3</text>
+<path d="M758 158h16" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<rect x="776" y="145" width="28" height="26" rx="3" fill="#0f766e" stroke="#0f766e" stroke-width="2.2"/>
+<text x="790" y="163" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle" xml:space="preserve">4</text>
+<text x="814" y="163" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">now</text>
+<text x="632" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">The page is as it was</text>
+<text x="632" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">before the restore.</text>
+</g>
+</svg>

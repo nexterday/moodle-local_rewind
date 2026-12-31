@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 264" role="img" aria-labelledby="t">
+<title id="t">Three steps. Ben has changed a page, a quiz, a forum and an essay in the wrong course. Anna has changed the essay after him. The preview says that three activities come back and the essay is left out. After the confirmation the three are as before, and the work of Anna is still there.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="16" y="4" width="160" height="24" fill="#ffffff"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">1 four changes</text>
+<text x="20" y="68" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">Page</text>
+<text x="268" y="68" font-size="14" font-weight="700" fill="#b42318" text-anchor="end" xml:space="preserve">Ben</text>
+<path d="M20 79H268" fill="none" stroke="#8c959f" stroke-width="1.4" stroke-dasharray="2 5"/>
+<text x="20" y="100" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">Quiz</text>
+<text x="268" y="100" font-size="14" font-weight="700" fill="#b42318" text-anchor="end" xml:space="preserve">Ben</text>
+<path d="M20 111H268" fill="none" stroke="#8c959f" stroke-width="1.4" stroke-dasharray="2 5"/>
+<text x="20" y="132" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">Forum</text>
+<text x="268" y="132" font-size="14" font-weight="700" fill="#b42318" text-anchor="end" xml:space="preserve">Ben</text>
+<path d="M20 143H268" fill="none" stroke="#8c959f" stroke-width="1.4" stroke-dasharray="2 5"/>
+<text x="20" y="164" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">Essay</text>
+<text x="268" y="164" font-size="14" font-weight="700" fill="#1f2328" text-anchor="end" xml:space="preserve">Ben, then Anna</text>
+<text x="20" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">Ben worked in the wrong</text>
+<text x="20" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">course since Monday.</text>
+<path d="M303 147l-12-9v18z" fill="#59636e"/>
+<rect x="308" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="322" y="4" width="140" height="24" fill="#ffffff"/>
+<text x="330" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">2 look first</text>
+<text x="326" y="68" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">Page</text>
+<text x="574" y="68" font-size="14" font-weight="700" fill="#0f766e" text-anchor="end" xml:space="preserve">comes back</text>
+<path d="M326 79H574" fill="none" stroke="#8c959f" stroke-width="1.4" stroke-dasharray="2 5"/>
+<text x="326" y="100" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">Quiz</text>
+<text x="574" y="100" font-size="14" font-weight="700" fill="#0f766e" text-anchor="end" xml:space="preserve">comes back</text>
+<path d="M326 111H574" fill="none" stroke="#8c959f" stroke-width="1.4" stroke-dasharray="2 5"/>
+<text x="326" y="132" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">Forum</text>
+<text x="574" y="132" font-size="14" font-weight="700" fill="#0f766e" text-anchor="end" xml:space="preserve">comes back</text>
+<path d="M326 143H574" fill="none" stroke="#8c959f" stroke-width="1.4" stroke-dasharray="2 5"/>
+<text x="326" y="164" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">Essay</text>
+<text x="574" y="164" font-size="14" font-weight="700" fill="#59636e" text-anchor="end" xml:space="preserve">left out</text>
+<text x="326" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">Choose the person and the</text>
+<text x="326" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">time. Nothing happens yet.</text>
+<path d="M609 147l-12-9v18z" fill="#59636e"/>
+<rect x="614" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="628" y="4" width="170" height="24" fill="#ffffff"/>
+<text x="636" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">3 undo together</text>
+<text x="632" y="68" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">Page</text>
+<text x="880" y="68" font-size="14" font-weight="700" fill="#0f766e" text-anchor="end" xml:space="preserve">as before</text>
+<path d="M632 79H880" fill="none" stroke="#8c959f" stroke-width="1.4" stroke-dasharray="2 5"/>
+<text x="632" y="100" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">Quiz</text>
+<text x="880" y="100" font-size="14" font-weight="700" fill="#0f766e" text-anchor="end" xml:space="preserve">as before</text>
+<path d="M632 111H880" fill="none" stroke="#8c959f" stroke-width="1.4" stroke-dasharray="2 5"/>
+<text x="632" y="132" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">Forum</text>
+<text x="880" y="132" font-size="14" font-weight="700" fill="#0f766e" text-anchor="end" xml:space="preserve">as before</text>
+<path d="M632 143H880" fill="none" stroke="#8c959f" stroke-width="1.4" stroke-dasharray="2 5"/>
+<text x="632" y="164" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">Essay</text>
+<text x="880" y="164" font-size="14" font-weight="700" fill="#1f2328" text-anchor="end" xml:space="preserve">as Anna left it</text>
+<text x="632" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">Three are back. The work</text>
+<text x="632" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">of Anna stays.</text>
+</g>
+</svg>

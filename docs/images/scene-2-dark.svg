@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 264" role="img" aria-labelledby="t">
+<title id="t">Three steps. An assignment already has work of students. The page says what comes back, the text and the due date, and what stays, the maximum grade. The teacher agrees that students notice the new due date. After the restore the message says: 212 submissions and 180 grades, none changed.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="16" y="4" width="222" height="24" fill="#0d1117"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">1 page says it first</text>
+<rect x="20" y="60" width="17" height="17" fill="none" stroke="#5eead4" stroke-width="2.2"/>
+<path d="M23 68l4 5l8-10" fill="none" stroke="#5eead4" stroke-width="2.8"/>
+<text x="48" y="74" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Description</text>
+<text x="268" y="74" font-size="14" font-weight="700" fill="#5eead4" text-anchor="end" xml:space="preserve">back</text>
+<rect x="20" y="96" width="17" height="17" fill="none" stroke="#5eead4" stroke-width="2.2"/>
+<path d="M23 104l4 5l8-10" fill="none" stroke="#5eead4" stroke-width="2.8"/>
+<text x="48" y="110" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Due date</text>
+<text x="268" y="110" font-size="14" font-weight="700" fill="#5eead4" text-anchor="end" xml:space="preserve">back</text>
+<rect x="20" y="132" width="17" height="17" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="48" y="146" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Maximum grade</text>
+<text x="268" y="146" font-size="14" font-weight="700" fill="#9198a1" text-anchor="end" xml:space="preserve">stays</text>
+<text x="20" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">There are grades, so the</text>
+<text x="20" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">maximum grade stays.</text>
+<path d="M303 147l-12-9v18z" fill="#9198a1"/>
+<rect x="308" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="322" y="4" width="181" height="24" fill="#0d1117"/>
+<text x="330" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">2 teacher agrees</text>
+<rect x="326" y="60" width="17" height="17" fill="none" stroke="#5eead4" stroke-width="2.2"/>
+<path d="M329 68l4 5l8-10" fill="none" stroke="#5eead4" stroke-width="2.8"/>
+<text x="354" y="74" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">I know what this</text>
+<text x="574" y="74" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="end" xml:space="preserve"></text>
+<text x="354" y="98" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">does to students</text>
+<text x="354" y="122" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">right now.</text>
+<text x="326" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">The new due date affects</text>
+<text x="326" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">students right now.</text>
+<path d="M609 147l-12-9v18z" fill="#9198a1"/>
+<rect x="614" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="628" y="4" width="201" height="24" fill="#0d1117"/>
+<text x="636" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">3 work is compared</text>
+<rect x="632" y="60" width="17" height="17" fill="none" stroke="#5eead4" stroke-width="2.2"/>
+<path d="M635 68l4 5l8-10" fill="none" stroke="#5eead4" stroke-width="2.8"/>
+<text x="660" y="74" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Submissions</text>
+<text x="880" y="74" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="end" xml:space="preserve">212</text>
+<rect x="632" y="96" width="17" height="17" fill="none" stroke="#5eead4" stroke-width="2.2"/>
+<path d="M635 104l4 5l8-10" fill="none" stroke="#5eead4" stroke-width="2.8"/>
+<text x="660" y="110" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Grades</text>
+<text x="880" y="110" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="end" xml:space="preserve">180</text>
+<rect x="632" y="132" width="17" height="17" fill="none" stroke="#5eead4" stroke-width="2.2"/>
+<path d="M635 140l4 5l8-10" fill="none" stroke="#5eead4" stroke-width="2.8"/>
+<text x="660" y="146" font-size="14" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Changed</text>
+<text x="880" y="146" font-size="14" font-weight="700" fill="#5eead4" text-anchor="end" xml:space="preserve">none</text>
+<text x="632" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">If one were different,</text>
+<text x="632" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">nothing would be saved.</text>
+</g>
+</svg>

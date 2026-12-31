@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 264" role="img" aria-labelledby="t">
+<title id="t">Three steps. A teacher saves the sentence: the Nile flows south. The history shows the changed word: south is struck out, north was there before. The teacher brings version 1 back, and the page says north again. The history now has three versions.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="16" y="4" width="160" height="24" fill="#0d1117"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">1 a wrong word</text>
+<path d="M20 46h232l16 16v72h-248zM252 46v16h16" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="34" y="67" font-size="14" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">Page</text>
+<text x="34" y="94" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">The Nile flows</text>
+<text x="34" y="118" font-size="15" font-weight="700" fill="#ff9b8f" text-anchor="start" xml:space="preserve">south.</text>
+<rect x="20" y="145" width="28" height="26" rx="3" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="34" y="163" font-size="15" font-weight="700" fill="#6e7681" text-anchor="middle" xml:space="preserve">1</text>
+<path d="M50 158h16" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<rect x="68" y="145" width="28" height="26" rx="3" fill="#ff9b8f" stroke="#ff9b8f" stroke-width="2.2"/>
+<text x="82" y="163" font-size="15" font-weight="700" fill="#0d1117" text-anchor="middle" xml:space="preserve">2</text>
+<text x="106" y="163" font-size="14" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">now</text>
+<text x="20" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">The teacher saves the</text>
+<text x="20" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">page and sees it later.</text>
+<path d="M303 147l-12-9v18z" fill="#9198a1"/>
+<rect x="308" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="322" y="4" width="129" height="24" fill="#0d1117"/>
+<text x="330" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">2 look back</text>
+<path d="M326 46h232l16 16v72h-248zM558 46v16h16" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="340" y="67" font-size="14" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">History</text>
+<text x="340" y="94" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">The Nile flows</text>
+<text x="340" y="118" font-size="15" font-weight="700" fill="#ff9b8f" text-anchor="start" text-decoration="line-through" xml:space="preserve">south</text>
+<text x="394.6" y="118" font-size="15" font-weight="700" fill="#5eead4" text-anchor="start" xml:space="preserve">north.</text>
+<rect x="326" y="145" width="28" height="26" rx="3" fill="#5eead4" stroke="#5eead4" stroke-width="2.2"/>
+<text x="340" y="163" font-size="15" font-weight="700" fill="#0d1117" text-anchor="middle" xml:space="preserve">1</text>
+<path d="M356 158h16" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<rect x="374" y="145" width="28" height="26" rx="3" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="388" y="163" font-size="15" font-weight="700" fill="#6e7681" text-anchor="middle" xml:space="preserve">2</text>
+<text x="412" y="163" font-size="14" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">now</text>
+<text x="326" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">The history marks what</text>
+<text x="326" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">was different before.</text>
+<path d="M609 147l-12-9v18z" fill="#9198a1"/>
+<rect x="614" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="628" y="4" width="170" height="24" fill="#0d1117"/>
+<text x="636" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">3 bring it back</text>
+<path d="M632 46h232l16 16v72h-248zM864 46v16h16" fill="none" stroke="#5eead4" stroke-width="2.2"/>
+<text x="646" y="67" font-size="14" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">Page</text>
+<text x="646" y="94" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">The Nile flows</text>
+<text x="646" y="118" font-size="15" font-weight="700" fill="#5eead4" text-anchor="start" xml:space="preserve">north.</text>
+<rect x="632" y="145" width="28" height="26" rx="3" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="646" y="163" font-size="15" font-weight="700" fill="#6e7681" text-anchor="middle" xml:space="preserve">1</text>
+<path d="M662 158h16" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<rect x="680" y="145" width="28" height="26" rx="3" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="694" y="163" font-size="15" font-weight="700" fill="#6e7681" text-anchor="middle" xml:space="preserve">2</text>
+<path d="M710 158h16" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<rect x="728" y="145" width="28" height="26" rx="3" fill="#5eead4" stroke="#5eead4" stroke-width="2.2"/>
+<text x="742" y="163" font-size="15" font-weight="700" fill="#0d1117" text-anchor="middle" xml:space="preserve">3</text>
+<text x="766" y="163" font-size="14" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">now</text>
+<text x="632" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">One button. Nothing is</text>
+<text x="632" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">lost, also not version 2.</text>
+</g>
+</svg>
