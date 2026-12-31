@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" role="img" aria-labelledby="t">
+<title id="t">A time line of one activity. Versions 41 and 42 have the exam date 12 January. Version 43 has the wrong date 14 January. A restore brings version 42 back, so the date is 12 January again. The student work below the line continues without a change.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<path d="M90 132H800" fill="none" stroke="#6e7681" stroke-width="2.4"/>
+<circle cx="90" cy="132" r="9" fill="#e6edf3"/>
+<text x="90" y="170" font-size="17" font-weight="400" fill="#9198a1" text-anchor="middle" xml:space="preserve">v 41</text>
+<text x="90" y="196" font-size="17" font-weight="400" fill="#e6edf3" text-anchor="middle" xml:space="preserve">exam 12 Jan</text>
+<circle cx="320" cy="132" r="9" fill="#e6edf3"/>
+<text x="320" y="170" font-size="17" font-weight="400" fill="#9198a1" text-anchor="middle" xml:space="preserve">v 42</text>
+<text x="320" y="196" font-size="17" font-weight="400" fill="#e6edf3" text-anchor="middle" xml:space="preserve">exam 12 Jan</text>
+<circle cx="550" cy="132" r="9" fill="#ff9b8f"/>
+<text x="550" y="170" font-size="17" font-weight="700" fill="#ff9b8f" text-anchor="middle" xml:space="preserve">v 43</text>
+<text x="550" y="196" font-size="17" font-weight="700" fill="#ff9b8f" text-anchor="middle" xml:space="preserve">exam 14 Jan</text>
+<circle cx="800" cy="132" r="9" fill="#5eead4"/>
+<text x="800" y="170" font-size="17" font-weight="700" fill="#5eead4" text-anchor="middle" xml:space="preserve">now</text>
+<text x="800" y="196" font-size="17" font-weight="700" fill="#5eead4" text-anchor="middle" xml:space="preserve">exam 12 Jan</text>
+<path d="M320 112V52H800V100" fill="none" stroke="#5eead4" stroke-width="2.4" stroke-dasharray="9 6"/>
+<path d="M800 114l-6 -12h12z" fill="#5eead4"/>
+<text x="560" y="38" font-size="17" font-weight="700" fill="#5eead4" text-anchor="middle" xml:space="preserve">restore version 42</text>
+<text x="550" y="112" font-size="15" font-weight="700" fill="#ff9b8f" text-anchor="middle" xml:space="preserve">wrong date</text>
+<path d="M12 226H888" fill="none" stroke="#6e7681" stroke-width="2" stroke-dasharray="2 6"/>
+<text x="12" y="268" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">student work</text>
+<path d="M150 262h537" fill="none" stroke="#e6edf3" stroke-width="13" stroke-dasharray="15 3"/>
+<text x="706" y="268" font-size="17" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">stays attached</text>
+</g>
+</svg>
