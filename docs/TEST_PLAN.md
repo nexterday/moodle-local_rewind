@@ -84,7 +84,7 @@ once.
 |---|---|---|
 | 0.9.2 | ten types restored in two courses, one of them with submissions and attempts, Moodle 5.3, PostgreSQL | 6 to 600 ms each, student data unchanged |
 
-More figures are in the [README](../README.md#speed-and-storage).
+More figures are in the [guide for administrators](administrators.md#speed-and-storage).
 
 ## Tracing a problem
 

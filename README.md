@@ -1,159 +1,66 @@
 # Rewind
 
-**Undo for Moodle.**
+Version history and in-place restore for Moodle activities.
 
-[![Moodle Plugin CI](https://github.com/nexterday/moodle-local_rewind/actions/workflows/ci.yml/badge.svg)](https://github.com/nexterday/moodle-local_rewind/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/nexterday/moodle-local_rewind?include_prereleases)](https://github.com/nexterday/moodle-local_rewind/releases)
-[![Moodle 4.5 to 5.3](https://img.shields.io/badge/Moodle-4.5%20to%205.3-f98012)](version.php)
-[![License: GPL v3 or later](https://img.shields.io/badge/license-GPL%20v3%20or%20later-blue)](LICENSE)
+Moodle keeps a record of what students do, but not of how an activity changes. When a teacher overwrites a text or a setting,
+the earlier state is lost, and the only standard remedy is to restore a backup into a second copy, separated from the
+submissions and grades of the first. Rewind records each state of an activity and can return the activity to it, in place, while
+student work remains attached.
 
-Rewind keeps the history of activities in Moodle. A teacher who has made a mistake sees what the activity looked like before,
-who changed it, and brings the good version back in place. Submissions, attempts and grades of students stay where they are.
+![Figure 1. Left: three stored versions of an activity, the newest with a wrong date. Right: the five steps of a restore, with a rollback if a comparison finds a difference.](docs/images/figure-1.svg)
 
-It uses no AI and no outside service.
+*Figure 1. A restore either produces the announced state with student data intact, or changes nothing.*
 
-> **Status: pre-release.** The automated tests pass on Moodle 4.5 and 5.3, but no school or university has used it for a term yet.
-> Try it on a test site first, and keep your normal backups. Rewind does not replace them.
+## Design
 
-![History of a page: a slider, the changed words and the earlier text](docs/images/history.png)
+| Decision | Reason | Cost |
+|:--|:--|:--|
+| Restore in place, not into a copy | Submissions, grades and links refer to the activity itself | Settings that would invalidate student work are kept as they are, and named beforehand |
+| Save through Moodle's own update function | Gradebook, calendar and events stay consistent | Each activity type needs an adapter; ten exist |
+| Verify before the commit | A partial restore during a course is worse than none | Above 20,000 rows, student data is compared by count, highest id and totals, not row by row |
+| Leave versions out of course backups | A version may contain text that was removed on purpose | A copied course starts with an empty history |
+| Never store passwords or keys | A history must not become a second place to steal them from | They cannot be restored |
 
-## What it does
+A teacher can restore a single setting, one passage of a text or a whole activity, and can reverse the changes one person made
+to a course since a given time. Later work by others is left in place and listed. A restore can itself be reversed.
 
-| Situation | With Rewind |
-|---|---|
-| "I just saved the wrong thing." | The message after saving links to what changed and to the undo. |
-| "It was different last week." | A slider moves through all versions. Changed words are marked, and the old text and pictures are shown. |
-| "I only want that one paragraph back." | Single settings, and single places in long texts, can be brought back. |
-| "Will this break anything for my students?" | Effects on students are named before the restore and need a tick. What cannot go back safely stays, with the reason. |
-| "Somebody changed the quiz questions." | Without attempts, questions, order, pages and marks come back. With attempts they are shown for reference only. |
-| "The exam course has to look like on Monday." | A checkpoint gives the state of an activity or a course a name. Later, everything that differs is listed and can be undone. |
-| "A colleague edited twenty activities by mistake." | The course history undoes the changes of one person since a time. Newer work of others is left out and named. |
+## Scope
 
-A restore is checked before it becomes final. If the result is not exactly what was announced, or if student data has changed,
-nothing is changed at all. A restore can be undone too.
+Assignment, Book, Choice, File, Folder, Forum, Page, Quiz, Text and media area, and URL are fully supported. For other types,
+Rewind records name, description and common settings only, and cannot restore them. A plugin can register its own adapter through
+the hook `\local_rewind\hook\register_adapters`.
 
-<details>
-<summary>More screenshots</summary>
+The history begins at installation. Deleted activities belong to Moodle's recycle bin. Once a quiz has attempts, its questions
+are shown for reference but no longer changed. All boundaries are documented in [Limits](docs/limitations.md).
 
-**An assignment with submissions**
+## Evidence
 
-![Assignment](docs/images/essay.png)
+Version 0.9.2 passes 87 unit tests and 11 browser scenarios on Moodle 4.5 (MariaDB), 5.0 and 5.3 (PostgreSQL). In a trial
+with student data, all ten activity types were restored and submissions, attempts and grades were unchanged.
 
-**Quiz questions in plain words**
+Recording adds about 6 ms to a save. A history of 201 versions opens in about 0.2 s, and 250 changed activities are compared with
+a checkpoint in about 2.3 s.[^1]
 
-![Quiz questions](docs/images/questions.png)
+**This is a pre-release.** It has not been tested on MySQL, nor used in production over a full term. Evaluate it on a test site and
+keep regular backups. The [test plan](docs/TEST_PLAN.md) allows every result to be reproduced.
 
-**Course history**
+## Operation
 
-![Course history](docs/images/course.png)
+Requires Moodle 4.5 to 5.3. Install a [release](https://github.com/nexterday/moodle-local_rewind/releases) to `local/rewind`
+(`public/local/rewind` from Moodle 5.1) and run the upgrade. No configuration is needed. By default every version is kept for 30
+days, then one per day for a year; both periods can be changed.
 
-**Changes since a checkpoint**
+Further reading: [administration](docs/administrators.md), [use by teachers](docs/teachers.md), [changes](CHANGELOG.md),
+[contributing](CONTRIBUTING.md). Please report vulnerabilities as described in the [security policy](SECURITY.md).
 
-![Changes since a checkpoint](docs/images/undo.png)
+Rewind stores who saved, restored or named a version, and no student data. It contacts no external service.
 
-**The notice in the settings form**
+## Colophon
 
-![Notice in the form](docs/images/form.png)
+| Checks on `main` | Current release | Moodle | Licence |
+|:--|:--|:--|:--|
+| [![Result of the latest checks](https://img.shields.io/github/actions/workflow/status/nexterday/moodle-local_rewind/ci.yml?branch=main&style=flat-square&label=&color=57534c)](https://github.com/nexterday/moodle-local_rewind/actions/workflows/ci.yml) | [![Latest release](https://img.shields.io/github/v/release/nexterday/moodle-local_rewind?include_prereleases&style=flat-square&label=&color=57534c)](https://github.com/nexterday/moodle-local_rewind/releases) | 4.5 to 5.3 | [GNU GPL v3 or later](LICENSE) |
 
-**Dark mode**
+Copyright 2026 [Nexterday](https://github.com/nexterday). Provided without warranty.
 
-![Dark mode](docs/images/dark.png)
-
-</details>
-
-## Activity types
-
-| Rewind can | Types |
-|---|---|
-| Show the history and undo | Assignment, Book, Choice, File, Folder, Forum, Page, Quiz, Text and media area, URL |
-| Show the history of name, description and common settings only | All others |
-| Show the history and undo, for the course | Names, descriptions, visibility and order of sections, place of activities |
-
-Other plugins can add support for their own type with the hook `\local_rewind\hook\register_adapters`. The classes in
-`classes/local/adapter` are examples.
-
-## Limits worth knowing first
-
-* The history starts with the installation. There are no versions from before.
-* Deleted activities are a matter for the recycle bin of Moodle. The course history links to it.
-* Messages already sent and things already seen cannot be taken back.
-* Passwords and keys are never stored, so they are not restored either.
-* Versions are not part of course backups.
-
-The full list is under [limits](docs/limitations.md).
-
-## Requirements
-
-* Moodle 4.5 to 5.3
-* PHP 8.1 or later, as required by the Moodle version
-* PostgreSQL, MariaDB or MySQL. The tests run on PostgreSQL and MariaDB.
-
-## Installation
-
-1. Download `local_rewind-v<version>.zip` from the [releases](https://github.com/nexterday/moodle-local_rewind/releases). The
-   file next to it with the ending `.sha256` holds the checksum.
-2. Upload the ZIP under *Site administration > Plugins > Install plugins*, or unpack it to `local/rewind`
-   (Moodle 5.1 and later: `public/local/rewind`) and open *Site administration > Notifications*.
-
-Rewind works without any settings. A background task then records a first version of the existing activities.
-See the [guide for administrators](docs/administrators.md) for storage and age limits.
-
-## Permissions
-
-| Capability | Default roles | Allows |
-|---|---|---|
-| `local/rewind:view` | Teacher, manager | History, comparison and preview of an activity |
-| `local/rewind:restore` | Teacher, manager | Bring back versions, together with `moodle/course:manageactivities` |
-| `local/rewind:checkpoint` | Teacher, manager | Create, rename and delete checkpoints |
-| `local/rewind:viewcourse` | Teacher, manager | Course history |
-| `local/rewind:restorecourse` | Teacher, manager | Undo changes in a course, together with `moodle/course:update` |
-| `local/rewind:erase` | Manager | Erase versions for good |
-| `local/rewind:viewreport` | Manager | Storage overview |
-
-"Teacher" is the role with editing rights. Settings that a person may not change in Moodle stay as they are when that person
-restores a version.
-
-## Speed and storage
-
-Measured with Moodle 5.3 and PostgreSQL on one laptop, with the database in memory:
-
-| Task | Time |
-|---|---|
-| Recording a version, added to each save | about 6 ms |
-| History page with 201 versions | about 0.2 seconds |
-| Course history with 500 activities | about 0.2 seconds |
-| Comparing 250 changed activities with a checkpoint | about 2.3 seconds |
-
-Other servers will give other numbers. Files that did not change take no extra space.
-
-## Privacy
-
-Rewind stores who saved, restored or named a version, and when. It does not store data of students. The names are part of the
-privacy export. When the data of a person is deleted, versions stay as course content without the name.
-
-## Quality
-
-| What | How much (version 0.9.2) |
-| --- | --- |
-| Unit tests | 87 tests with 426 checks, on Moodle 4.5 with MariaDB, 5.0 and 5.3 with PostgreSQL |
-| Browser tests | 11 scenarios with 202 steps in Chrome, on Moodle 4.5, 5.0 and 5.3 |
-| Trial with student data | all ten activity types restored in two courses, submissions, attempts and grades unchanged |
-
-Not tested: MySQL, and a site in daily use over a whole term. These numbers do not replace a trial on your own site. The [test plan](docs/TEST_PLAN.md) says how to repeat the tests.
-
-## Documentation
-
-* [Guide for teachers](docs/teachers.md)
-* [Guide for administrators](docs/administrators.md)
-* [Limits](docs/limitations.md)
-* [Changelog](CHANGELOG.md) and [upgrade notes](UPGRADING.md)
-
-## Help and contributions
-
-See [SUPPORT.md](SUPPORT.md), [CONTRIBUTING.md](CONTRIBUTING.md) and, for security problems, [SECURITY.md](SECURITY.md).
-
-## License
-
-GNU General Public License v3 or later, see [LICENSE](LICENSE). Copyright 2026 [Nexterday](https://github.com/nexterday).
-
-Use at your own risk.
+[^1]: Moodle 5.3 with PostgreSQL on a single laptop, database in memory. Results on other systems will differ.
